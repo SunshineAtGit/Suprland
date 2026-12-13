@@ -13,10 +13,10 @@
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/C%2B%2B-20-7C3AED?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++20" />
   <img src="https://img.shields.io/badge/Renderer-D3D11%20%2B%20DirectComposition-D946EF?style=for-the-badge" alt="D3D11 + DirectComposition" />
-  <a href="https://github.com/YOUR_USERNAME/suprland/releases/latest">
-    <img src="https://img.shields.io/github/v/release/YOUR_USERNAME/suprland?style=for-the-badge&color=FF7E5F&label=Release" alt="Latest Release" />
+  <a href="https://github.com/SunshineAtGit/suprland/releases/latest">
+    <img src="https://img.shields.io/github/v/release/SunshineAtGit/suprland?style=for-the-badge&color=FF7E5F&label=Release" alt="Latest Release" />
   </a>
-  <a href="https://discord.gg/YOUR_DISCORD_INVITE">
+  <a href="https://discord.gg/8M2EdkvbPY">
     <img src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" />
   </a>
 </p>
@@ -24,10 +24,10 @@
 <p>
   <a href="#-installation">Install</a> •
   <a href="#-features">Features</a> •
-  <a href="#-default-keybinds">Keybinds</a> •
+  <a href="#%EF%B8%8F-default-keybinds">Keybinds</a> •
   <a href="#-configuration">Configuration</a> •
   <a href="#-suprctl-cli">suprctl CLI</a> •
-  <a href="#-building-from-source">Build</a>
+  <a href="#%EF%B8%8F-building-from-source">Build</a>
 </p>
 
 </div>
@@ -59,7 +59,7 @@
 
 ### Option 1: One-Click Installer (Recommended)
 
-1. Download **`Suprland-Setup.exe`** from the [**Latest Release**](https://github.com/YOUR_USERNAME/suprland/releases/latest).
+1. Download **`Suprland-Setup.exe`** from the [**Latest Release**](https://github.com/SunshineAtGit/suprland/releases/latest).
 2. Run **`Suprland-Setup.exe`** — it installs cleanly into `%LOCALAPPDATA%\Suprland` (no administrator prompt required), adds `suprctl` to your `PATH`, creates Start Menu shortcuts, and optionally enables silent Windows boot autostart.
 3. Open a new terminal and run `suprctl status` to verify everything is connected.
 
