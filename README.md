@@ -1,0 +1,200 @@
+<div align="center">
+
+<!-- Uncomment once you add your logo to assets/logo.png -->
+<!-- <img src="assets/logo.png" alt="sꓵprland logo" width="128" /> -->
+
+# sꓵprland.
+
+**A modern, Hyprland-inspired tiling window manager for Windows — built for speed, simplicity, and visual polish.**
+
+*Trade manual window dragging for fluid keyboard-driven workflows, GPU-composited borders, and smooth workspace animations without leaving Windows.*
+
+<p>
+  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
+  <img src="https://img.shields.io/badge/C%2B%2B-20-7C3AED?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++20" />
+  <img src="https://img.shields.io/badge/Renderer-D3D11%20%2B%20DirectComposition-D946EF?style=for-the-badge" alt="D3D11 + DirectComposition" />
+  <a href="https://github.com/SunshineAtGit/suprland/releases/latest">
+    <img src="https://img.shields.io/github/v/release/SunshineAtGit/suprland?style=for-the-badge&color=FF7E5F&label=Release" alt="Latest Release" />
+  </a>
+  <a href="https://discord.gg/8M2EdkvbPY">
+    <img src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" />
+  </a>
+</p>
+
+<p>
+  <a href="#-installation">Install</a> •
+  <a href="#-features">Features</a> •
+  <a href="#%EF%B8%8F-default-keybinds">Keybinds</a> •
+  <a href="#-configuration">Configuration</a> •
+  <a href="#-suprctl-cli">suprctl CLI</a> •
+  <a href="#%EF%B8%8F-building-from-source">Build</a>
+</p>
+
+</div>
+
+---
+
+<!-- Drop a screenshot or GIF of your desktop into assets/preview.png and uncomment below -->
+<!--
+<div align="center">
+  <img src="assets/preview.png" alt="sꓵprland Desktop Showcase" width="90%" />
+</div>
+-->
+
+## ✨ Features
+
+| Capability | What **sꓵprland** Brings to Windows |
+| :--- | :--- |
+| **Dwindle BSP Tiling** | Automatic recursive window splits with configurable inner/outer gaps and bar margins. |
+| **GPU-Composited Borders** | Rotating dual-color gradient borders + outer glow rendered via **Direct3D 11**, **Direct2D 1.1**, and **DirectComposition**, synced to VBlank. |
+| **Hyprland Workspace Slides** | 9 workspaces with native DWM cloaking and 4 GPU transition styles: `slide`, `slidefade`, `slidevert`, and `fade` with custom cubic-Bezier curves. |
+| **Zero-Reflow Performance** | Position-only `SWP_NOSIZE` gliding, instant snapping for launching apps, off-thread spawning, and ~0% idle CPU wakeups. |
+| **Window Rules & Scratchpads** | Match windows by `proc:`, `class:`, or `title:` (regex supported) to auto-float, resize, route to a workspace, or send to the scratchpad overlay. |
+| **Built-In WebSocket IPC** | Native RFC 6455 server on `ws://127.0.0.1:6123` for live **Zebar** status bar sync and the **`suprctl`** CLI. |
+| **Self-Contained Setup** | Statically linked installer (`Suprland-Setup.exe`) with zero MSVC runtime dependencies, Start Menu shortcuts, PATH integration, silent boot autostart, and a clean Windows uninstaller. |
+
+---
+
+## 🚀 Installation
+
+### Option 1: One-Click Installer (Recommended)
+
+1. Download **`Suprland-Setup.exe`** from the [**Latest Release**](https://github.com/SunshineAtGit/suprland/releases/latest).
+2. Run **`Suprland-Setup.exe`** — it installs cleanly into `%LOCALAPPDATA%\Suprland` (no administrator prompt required), adds `suprctl` to your `PATH`, creates Start Menu shortcuts, and optionally enables silent Windows boot autostart.
+3. Open a new terminal and run `suprctl status` to verify everything is connected.
+
+> [!NOTE]
+> **No Visual Studio or VC++ Redistributable required** — all release binaries are statically linked.
+> Because `Suprland-Setup.exe` is an unsigned indie build, Windows SmartScreen may show a prompt on first launch; click **More info → Run anyway**.
+
+### Option 2: Autostart & Silent Flags
+
+If you run `suprland.exe` manually:
+
+```powershell
+suprland.exe --silent              # Run in the background with no console window
+suprland.exe --install-autostart   # Register silent startup on Windows login
+suprland.exe --remove-autostart    # Remove startup registration
+```
+
+---
+
+## ⌨️ Default Keybinds
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Alt + Enter` | Launch terminal (`wt.exe` by default) |
+| `Alt + H / J / K / L` *(or Arrow keys)* | Move focus left / down / up / right |
+| `Alt + Shift + H / J / K / L` *(or Arrow keys)* | Swap focused tile left / down / up / right |
+| `Alt + [` / `Alt + ]` | Shrink / grow active split ratio |
+| `Alt + 1..9` | Switch to workspace `1`–`9` |
+| `Alt + Shift + 1..9` | Move focused window to workspace `1`–`9` & follow |
+| `Alt + F` | Toggle floating mode on focused window |
+| `Alt + S` | Send / remove focused window to/from scratchpad |
+| `Alt + Shift + S` *(or `` Alt + ` ``)* | Toggle scratchpad overlay |
+| `Alt + Q` | Close focused window |
+| `Alt + R` | Live reload `suprland.conf` |
+| `Alt + Shift + E` | Uncloak all windows & cleanly exit **sꓵprland** |
+
+---
+
+## 🎨 Configuration
+
+Edit **`suprland.conf`** (located in `%LOCALAPPDATA%\Suprland\suprland.conf` or next to `suprland.exe`) and press **`Alt + R`** (or run `suprctl reload`) to apply changes live:
+
+```ini
+# Layout & Gaps
+gaps_in = 8
+gaps_out = 14
+bar_top = 0
+bar_bottom = 0
+
+# GPU Active Border
+border_size = 3.0
+border_radius = 10.0
+col_active_1 = 33CCFF
+col_active_2 = 00FF99
+gradient_speed = 1.6
+
+# Window & Workspace Animations
+anim_ms = 240
+bezier = 0.05, 0.9, 0.1, 1.05
+animate_windows = 1
+
+ws_anim = slide          # slide | slidefade | slidevert | fade | none
+ws_anim_ms = 260
+ws_bezier = 0.05, 0.9, 0.1, 1.05
+
+# Default Terminal
+terminal = wt.exe
+
+# Window Rules (supports proc:, class:, title: with regex or substring)
+windowrule = float, title:Calculator
+windowrule = size 960 620, proc:WindowsTerminal.exe
+windowrule = workspace 2, proc:discord.exe
+windowrule = scratchpad, proc:Spotify.exe
+```
+
+---
+
+## 💻 `suprctl` CLI
+
+Control **sꓵprland** from any terminal, launcher, or script over its local WebSocket IPC (`127.0.0.1:6123`). Hyprland-style `dispatch` syntax is also supported.
+
+```powershell
+suprctl status                     # Dump active workspace, populated workspaces & window title as JSON
+suprctl workspace 2                # Switch to workspace 2
+suprctl dispatch movetoworkspace 3 # Move active window to workspace 3 & follow
+suprctl focus r                    # Focus neighbor (l | r | u | d)
+suprctl swap l                     # Swap with neighbor (l | r | u | d)
+suprctl splitratio -0.1            # Adjust split ratio (-0.1 shrinks, 0.1 grows)
+suprctl togglefloating             # Toggle floating on active window
+suprctl movetospecial              # Send/pull active window to/from scratchpad
+suprctl togglespecial              # Show/hide scratchpad overlay
+suprctl exec notepad.exe           # Launch an application
+suprctl reload                     # Reload suprland.conf live
+suprctl exit                       # Cleanly shut down sꓵprland
+```
+
+---
+
+## 🛠️ Building From Source
+
+<details>
+<summary><strong>Click to expand MSVC x64 static build commands</strong></summary>
+
+Open **x64 Native Tools Command Prompt for VS** inside the repository root and run:
+
+```cmd
+:: 1. Build sꓵprland WM (statically linked with /MT)
+cl /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\main.cpp /Fe:suprland.exe user32.lib gdi32.lib dwmapi.lib d3d11.lib dxgi.lib d2d1.lib dcomp.lib shell32.lib ws2_32.lib bcrypt.lib advapi32.lib
+
+:: 2. Build suprctl CLI
+cl /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\suprctl.cpp /Fe:suprctl.exe ws2_32.lib
+
+:: 3. Pack self-contained Suprland-Setup.exe installer
+rc /I . /fo installer.res src\installer.rc
+cl /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\installer.cpp installer.res /Fe:Suprland-Setup.exe user32.lib advapi32.lib shell32.lib ole32.lib uuid.lib
+```
+
+</details>
+
+---
+
+## 🧠 Under the Hood
+
+* **Consolidated C++20 Architecture:** Entire window manager, compositor overlay, rule engine, and WebSocket server live in a single zero-dependency source file (`src/main.cpp`).
+* **Native Windows Compositing:** Uses `IDCompositionDevice` + `DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL` for premultiplied transparent overlays with zero GDI flicker.
+* **Zebar Ready:** Broadcasts real-time JSON workspace and focus updates over `ws://127.0.0.1:6123` (`suprland hello` / `suprland focus <n>`).
+
+---
+
+<div align="center">
+
+### 💬 Community & Feedback
+
+Got a sick desktop rice, a feature idea, or a bug to report?
+
+[**Join the Discord**](https://discord.gg/8M2EdkvbPY) • [**Open an Issue**](https://github.com/SunshineAtGit/suprland/issues) • [**Download Latest Release**](https://github.com/SunshineAtGit/suprland/releases/latest)
+
+</div>
