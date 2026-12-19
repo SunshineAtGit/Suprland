@@ -1949,9 +1949,30 @@ static std::string extractQueryParam(const std::string& req, const std::string& 
     return {};
 }
 
+static bool isValidPortStr(const std::string& p) {
+    if (p.empty() || p.size() > 5) return false;
+    unsigned long val = 0;
+    for (char c : p) {
+        if (c < '0' || c > '9') return false;
+        val = val * 10 + static_cast<unsigned long>(c - '0');
+    }
+    return val >= 1 && val <= 65535;
+}
+
 static bool isTrustedDesktopOrigin(const std::string& origin) {
     std::string o = toLowerA(trim(origin));
-    return o == "tauri://localhost" || o == "http://tauri.localhost" || o == "https://tauri.localhost";
+    if (o == "tauri://localhost" || o == "http://tauri.localhost" || o == "https://tauri.localhost") {
+        return true;
+    }
+    // Zebar v3 serves widgets from http://127.0.0.1:<port> (or http://localhost:<port>).
+    // These origins are only granted unauthenticated status/hello/workspace access;
+    // exec and all privileged actions still strictly require ipc.token.
+    for (const std::string& prefix : { std::string("http://127.0.0.1:"), std::string("http://localhost:") }) {
+        if (o.rfind(prefix, 0) == 0 && isValidPortStr(o.substr(prefix.size()))) {
+            return true;
+        }
+    }
+    return o == "http://127.0.0.1" || o == "http://localhost";
 }
 
 static void closeWsClient(const std::shared_ptr<WsClient>& client) {
