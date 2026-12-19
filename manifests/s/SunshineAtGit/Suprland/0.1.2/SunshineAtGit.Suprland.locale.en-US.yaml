@@ -1,0 +1,24 @@
+# Created using wingetcreate 1.28.1.0
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+
+PackageIdentifier: SunshineAtGit.Suprland
+PackageVersion: 0.1.2
+PackageLocale: en-US
+Publisher: SunshineAtGit
+PublisherUrl: https://github.com/SunshineAtGit/Suprland
+PublisherSupportUrl: https://github.com/SunshineAtGit/Suprland/issues
+Author: SunshineAtGit
+PackageName: Suprland
+PackageUrl: https://github.com/SunshineAtGit/Suprland
+License: GPL-3.0
+LicenseUrl: https://github.com/SunshineAtGit/Suprland/blob/main/LICENSE
+ShortDescription: Hyprland-inspired tiling window manager for Windows with GPU-composited borders and workspace animations
+Tags:
+- tiling
+- window-manager
+- hyprland
+- wm
+ReleaseNotes: Hardened WebSocket IPC with session token auth and Zebar loopback Origin support, crash-safe hidden window recovery (--recover), cached D2D overlay brushes with DPI scaling and device-lost recovery, fixed opacity/scratchpad/windowrule bugs, fixed silent uninstaller and CMake/CI builds, and added GPL-3.0 LICENSE.
+ReleaseNotesUrl: https://github.com/SunshineAtGit/Suprland/releases/tag/v0.1.2
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0
