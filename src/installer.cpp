@@ -25,7 +25,16 @@ namespace fs = std::filesystem;
 constexpr int RES_SUPRLAND_EXE  = 101;
 constexpr int RES_SUPRCTL_EXE   = 102;
 constexpr int RES_SUPRLAND_CONF = 103;
-constexpr wchar_t APP_VERSION[] = L"0.1.0";
+constexpr wchar_t APP_VERSION[] = L"0.1.1";
+
+static std::string wideToUtf8(const std::wstring& w) {
+    if (w.empty()) return {};
+    int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), nullptr, 0, nullptr, nullptr);
+    if (n <= 0) return {};
+    std::string s(static_cast<size_t>(n), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), s.data(), n, nullptr, nullptr);
+    return s;
+}
 
 static std::wstring toLowerW(std::wstring s) {
     std::transform(s.begin(), s.end(), s.begin(),
@@ -243,14 +252,18 @@ static int doUninstall(bool silent) {
                    L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Suprland");
 
     std::cout << "[5/5] Deleting installed files...\n";
+    // Use ping instead of `timeout` because `timeout` fails immediately under detached/redirected stdin.
     std::wstring delCmd =
-        L"cmd.exe /c timeout /t 2 /nobreak >nul & rmdir /s /q \"" + installDir.wstring() + L"\"";
+        L"cmd.exe /d /c \"ping 127.0.0.1 -n 3 >nul & rmdir /s /q \"" + installDir.wstring() + L"\"\"";
     STARTUPINFOW si{ sizeof(si) };
     PROCESS_INFORMATION pi{};
     if (CreateProcessW(nullptr, delCmd.data(), nullptr, nullptr, FALSE,
                        CREATE_NO_WINDOW | DETACHED_PROCESS, nullptr, nullptr, &si, &pi)) {
         CloseHandle(pi.hProcess);
         CloseHandle(pi.hThread);
+    } else {
+        std::cerr << "[WARN] Could not schedule folder removal. Please delete manually: "
+                  << wideToUtf8(installDir.wstring()) << "\n";
     }
 
     std::cout << "\nsꓵprland has been uninstalled.\n";
@@ -279,7 +292,7 @@ int main(int argc, char** argv) {
     std::cout << "======================================\n"
               << "       sꓵprland Installer (Win64)\n"
               << "======================================\n"
-              << "Install folder: " << installDir.string() << "\n\n";
+              << "Install folder: " << wideToUtf8(installDir.wstring()) << "\n\n";
 
     if (!silent && !askYesNo("Proceed with installation?", true)) {
         std::cout << "Cancelled.\n";
@@ -296,7 +309,7 @@ int main(int argc, char** argv) {
     std::error_code ec;
     fs::create_directories(installDir, ec);
     if (ec) {
-        std::cerr << "[ERROR] Could not create directory: " << installDir.string() << "\n";
+        std::cerr << "[ERROR] Could not create directory: " << wideToUtf8(installDir.wstring()) << "\n";
         return 1;
     }
 
@@ -319,30 +332,48 @@ int main(int argc, char** argv) {
             return 1;
         }
     } else {
-        extractResource(RES_SUPRLAND_CONF, installDir / L"suprland.conf.default");
-        std::cout << "      (Kept your existing suprland.conf; wrote suprland.conf.default)\n";
+        if (extractResource(RES_SUPRLAND_CONF, installDir / L"suprland.conf.default")) {
+            std::cout << "      (Kept your existing suprland.conf; wrote suprland.conf.default)\n";
+        } else {
+            std::cerr << "[WARN] Could not write suprland.conf.default (kept existing suprland.conf).\n";
+        }
     }
 
     std::cout << "[2/5] Installing uninstaller...\n";
     fs::path uninstExe = installDir / L"uninstall.exe";
     fs::path selfPath = getSelfPath();
     if (toLowerW(selfPath.wstring()) != toLowerW(uninstExe.wstring())) {
+        ec.clear();
         fs::copy_file(selfPath, uninstExe, fs::copy_options::overwrite_existing, ec);
+        if (ec) {
+            std::cerr << "[ERROR] Failed to install uninstaller: " << wideToUtf8(uninstExe.wstring()) << "\n";
+            return 1;
+        }
     }
     registerUninstaller(installDir, uninstExe);
 
     std::cout << "[3/5] Adding sꓵprland to User PATH...\n";
-    updateUserPath(installDir.wstring(), true);
+    if (!updateUserPath(installDir.wstring(), true)) {
+        std::cerr << "[WARN] Failed to update User PATH.\n";
+    }
 
     std::cout << "[4/5] Creating Start Menu shortcuts...\n";
     fs::path smDir = getStartMenuDir();
     if (!smDir.empty()) {
+        ec.clear();
         fs::create_directories(smDir, ec);
-        HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        createShortcut(smDir / L"sꓵprland.lnk", wmExe, L"--silent", installDir);
-        createShortcut(smDir / L"sꓵprland (Console).lnk", wmExe, L"", installDir);
-        createShortcut(smDir / L"Edit suprland.conf.lnk", confDst, L"", installDir);
-        if (SUCCEEDED(hr)) CoUninitialize();
+        if (ec) {
+            std::cerr << "[WARN] Could not create Start Menu folder.\n";
+        } else {
+            HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+            bool ok1 = createShortcut(smDir / L"sꓵprland.lnk", wmExe, L"--silent", installDir);
+            bool ok2 = createShortcut(smDir / L"sꓵprland (Console).lnk", wmExe, L"", installDir);
+            bool ok3 = createShortcut(smDir / L"Edit suprland.conf.lnk", confDst, L"", installDir);
+            if (SUCCEEDED(hr)) CoUninitialize();
+            if (!ok1 || !ok2 || !ok3) {
+                std::cerr << "[WARN] One or more Start Menu shortcuts could not be created.\n";
+            }
+        }
     }
 
     std::cout << "[5/5] Finalizing...\n";

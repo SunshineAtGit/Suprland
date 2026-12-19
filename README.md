@@ -46,11 +46,11 @@
 | Capability | What **sꓵprland** Brings to Windows |
 | :--- | :--- |
 | **Dwindle BSP Tiling** | Automatic recursive window splits with configurable inner/outer gaps and bar margins. |
-| **GPU-Composited Borders** | Rotating dual-color gradient borders + outer glow rendered via **Direct3D 11**, **Direct2D 1.1**, and **DirectComposition**, synced to VBlank. |
-| **Hyprland Workspace Slides** | 9 workspaces with native DWM cloaking and 4 GPU transition styles: `slide`, `slidefade`, `slidevert`, and `fade` with custom cubic-Bezier curves. |
-| **Zero-Reflow Performance** | Position-only `SWP_NOSIZE` gliding, instant snapping for launching apps, off-thread spawning, and ~0% idle CPU wakeups. |
+| **GPU-Composited Borders** | Rotating 2- or 3-color gradient borders with multi-layer bloom glow, specular shimmer, focus pulse ripples, and workspace switcher pill HUD rendered via **Direct3D 11**, **Direct2D 1.1**, and **DirectComposition**, synced to VBlank (with WARP fallback & device-lost recovery). |
+| **Hyprland Workspace Slides** | 9 workspaces with crash-recoverable window hiding (`SW_HIDE` + `hidden_windows.txt`) and 4 transition styles: `slide`, `slidefade`, `slidevert`, and `fade` with custom cubic-Bezier curves. |
+| **Zero-Reflow Performance** | Position-only `SWP_NOSIZE` gliding, cached D2D brushes, dynamic WinEvent hooking, off-thread spawning, and idle sleep when animations/rotation/shimmer are off. |
 | **Window Rules & Scratchpads** | Match windows by `proc:`, `class:`, or `title:` (regex supported) to auto-float, resize, route to a workspace, or send to the scratchpad overlay. |
-| **Built-In WebSocket IPC** | Native RFC 6455 server on `ws://127.0.0.1:6123` for live **Zebar** status bar sync and the **`suprctl`** CLI. |
+| **Authenticated WebSocket IPC** | Native RFC 6455 server on `ws://127.0.0.1:6123` with session token auth (`ipc.token`) and Origin checks for **`suprctl`** CLI and **Zebar** status bar sync. |
 | **Self-Contained Setup** | Statically linked installer (`Suprland-Setup.exe`) with zero MSVC runtime dependencies, Start Menu shortcuts, PATH integration, silent boot autostart, and a clean Windows uninstaller. |
 
 ---
@@ -75,7 +75,10 @@ If you run `suprland.exe` manually:
 suprland.exe --silent              # Run in the background with no console window
 suprland.exe --install-autostart   # Register silent startup on Windows login
 suprland.exe --remove-autostart    # Remove startup registration
+suprland.exe --recover             # Restore any windows left hidden after a crash/force-kill
 ```
+
+`Suprland-Setup.exe` also supports `--silent`, `--uninstall`, and `--uninstall --silent`.
 
 ---
 
@@ -94,7 +97,7 @@ suprland.exe --remove-autostart    # Remove startup registration
 | `Alt + Shift + S` *(or `` Alt + ` ``)* | Toggle scratchpad overlay |
 | `Alt + Q` | Close focused window |
 | `Alt + R` | Live reload `suprland.conf` |
-| `Alt + Shift + E` | Uncloak all windows & cleanly exit **sꓵprland** |
+| `Alt + Shift + E` | Restore all hidden windows & cleanly exit **sꓵprland** |
 
 ---
 
@@ -103,25 +106,48 @@ suprland.exe --remove-autostart    # Remove startup registration
 Edit **`suprland.conf`** (located in `%LOCALAPPDATA%\Suprland\suprland.conf` or next to `suprland.exe`) and press **`Alt + R`** (or run `suprctl reload`) to apply changes live:
 
 ```ini
+# Variables (usable in binds below)
+$mod = ALT
+$terminal = wt.exe
+
 # Layout & Gaps
 gaps_in = 8
 gaps_out = 14
 bar_top = 0
 bar_bottom = 0
 
-# GPU Active Border
+# GPU Active Border & Eyecandy
 border_size = 3.0
-border_radius = 10.0
-col_active_1 = 33CCFF
-col_active_2 = 00FF99
-gradient_speed = 1.6
+border_radius = 11.0
+col_active_1 = FF7E5F        # Peach
+col_active_2 = D946EF        # Magenta
+col_active_3 = 7C3AED        # Violet (set to "none" for 2-color gradient)
+gradient_speed = 1.6         # Set to 0 with border_shimmer = 0 for static idle sleep
+
+glow_size = 18.0
+glow_intensity = 0.55
+border_glide_ms = 170
+border_shimmer = 1
+focus_pulse = 1
+ws_hud = 1
+ws_sweep = 1
+
+# Windows 11 DWM Visuals
+dwm_round_corners = 2        # 0=default, 1=square, 2=round, 3=round-small
+dwm_backdrop = none          # none | mica | acrylic | tabbed
+
+# Opacity & Translucent Move
+active_opacity = 1.0
+inactive_opacity = 1.0
+move_opacity = 0.72
+move_opacity_on_anim = 1
 
 # Window & Workspace Animations
-anim_ms = 240
+anim_ms = 230
 bezier = 0.05, 0.9, 0.1, 1.05
 animate_windows = 1
 
-ws_anim = slide          # slide | slidefade | slidevert | fade | none
+ws_anim = slide              # slide | slidefade | slidevert | fade | none
 ws_anim_ms = 260
 ws_bezier = 0.05, 0.9, 0.1, 1.05
 
@@ -130,9 +156,16 @@ terminal = wt.exe
 
 # Window Rules (supports proc:, class:, title: with regex or substring)
 windowrule = float, title:Calculator
-windowrule = size 960 620, proc:WindowsTerminal.exe
+windowrule = size 960 620, proc:WindowsTerminal.exe   # Applied when floating
 windowrule = workspace 2, proc:discord.exe
 windowrule = scratchpad, proc:Spotify.exe
+
+# Custom Keybinds (bind = MODS, KEY, ACTION[, ARGS])
+# Remove all bind lines to fall back to built-in defaults
+bind = $mod, ENTER, exec, $terminal
+bind = $mod, Q, killactive
+bind = $mod, R, reload
+bind = $mod+SHIFT, E, exit
 ```
 
 ---
@@ -163,18 +196,18 @@ suprctl exit                       # Cleanly shut down sꓵprland
 <details>
 <summary><strong>Click to expand MSVC x64 static build commands</strong></summary>
 
-Open **x64 Native Tools Command Prompt for VS** inside the repository root and run:
+Open **x64 Native Tools Command Prompt for VS** inside the repository root and run `build.bat` (or run the commands below):
 
 ```cmd
 :: 1. Build sꓵprland WM (statically linked with /MT)
-cl /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\main.cpp /Fe:suprland.exe user32.lib gdi32.lib dwmapi.lib d3d11.lib dxgi.lib d2d1.lib dcomp.lib shell32.lib ws2_32.lib bcrypt.lib advapi32.lib
+cl /nologo /W4 /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\main.cpp /Fe:suprland.exe user32.lib gdi32.lib dwmapi.lib d3d11.lib dxgi.lib d2d1.lib dcomp.lib shell32.lib ws2_32.lib bcrypt.lib advapi32.lib
 
 :: 2. Build suprctl CLI
-cl /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\suprctl.cpp /Fe:suprctl.exe ws2_32.lib
+cl /nologo /W4 /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\suprctl.cpp /Fe:suprctl.exe ws2_32.lib bcrypt.lib
 
 :: 3. Pack self-contained Suprland-Setup.exe installer
-rc /I . /fo installer.res src\installer.rc
-cl /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\installer.cpp installer.res /Fe:Suprland-Setup.exe user32.lib advapi32.lib shell32.lib ole32.lib uuid.lib
+rc /nologo /I . /fo installer.res src\installer.rc
+cl /nologo /W4 /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\installer.cpp installer.res /Fe:Suprland-Setup.exe user32.lib advapi32.lib shell32.lib ole32.lib uuid.lib
 ```
 
 </details>

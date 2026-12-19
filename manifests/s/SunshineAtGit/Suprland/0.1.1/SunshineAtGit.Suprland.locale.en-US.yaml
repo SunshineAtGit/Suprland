@@ -1,0 +1,24 @@
+# Created using wingetcreate 1.28.1.0
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+
+PackageIdentifier: SunshineAtGit.Suprland
+PackageVersion: 0.1.1
+PackageLocale: en-US
+Publisher: SunshineAtGit
+PublisherUrl: https://github.com/SunshineAtGit/Suprland
+PublisherSupportUrl: https://github.com/SunshineAtGit/Suprland/issues
+Author: SunshineAtGit
+PackageName: Suprland
+PackageUrl: https://github.com/SunshineAtGit/Suprland
+License: GPL-3.0
+LicenseUrl: https://github.com/SunshineAtGit/Suprland/blob/main/LICENSE
+ShortDescription: Hyprland-inspired tiling window manager for Windows with GPU-composited borders and workspace animations
+Tags:
+- tiling
+- window-manager
+- hyprland
+- wm
+ReleaseNotes: Initial release of Suprland with GPU-composited borders and bloom, workspace switcher HUD, custom suprland.conf keybinds, translucent window movement, Zebar IPC, and suprctl CLI.
+ReleaseNotesUrl: https://github.com/SunshineAtGit/Suprland/releases/tag/v0.1.1
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0

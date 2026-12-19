@@ -1,0 +1,8 @@
+*.exe
+*.obj
+*.res
+*.pdb
+*.ilk
+build/
+ipc.token
+hidden_windows.txt
