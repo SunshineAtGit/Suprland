@@ -15,8 +15,10 @@
 #include <shellapi.h>
 #include <bcrypt.h>
 #include <d3d11.h>
+#include <d3dcompiler.h>
 #include <dxgi1_2.h>
 #include <d2d1_1.h>
+#include <dwrite.h>
 #include <dcomp.h>
 #include <wrl/client.h>
 
@@ -48,7 +50,9 @@ using Microsoft::WRL::ComPtr;
 
 // Safe Windows 11 DWM attribute constants (works on Win10 & Win11 SDKs)
 constexpr DWORD SUPR_DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+constexpr DWORD SUPR_DWMWA_BORDER_COLOR             = 34;
 constexpr DWORD SUPR_DWMWA_SYSTEMBACKDROP_TYPE      = 38;
+constexpr COLORREF SUPR_DWMWA_COLOR_DEFAULT         = 0xFFFFFFFF;
 constexpr DWORD SUPR_DWMSBT_NONE       = 1;
 constexpr DWORD SUPR_DWMSBT_MAINWINDOW = 2; // Mica
 constexpr DWORD SUPR_DWMSBT_TRANSIENT  = 3; // Acrylic
@@ -137,6 +141,25 @@ struct Config {
     bool focusPulse = true;
     bool wsHud = true;
     bool wsSweep = true;
+
+    // Hyprland Eyecandy Pack (HLSL SDF conic border, trails, bursts, dim, HUDs)
+    std::string borderStyle = "conic";     // conic | linear
+    bool glowBreathe = true;
+    float innerRim = 0.22f;                // 1px glass inner highlight on active window
+    bool borderTrail = true;               // Motion comet trail on glide/swap
+    bool inactiveBorders = true;           // Subtle thin borders on unfocused windows
+    float borderInactiveSize = 1.25f;
+    ColorRGB colInactive{ 0.36f, 0.39f, 0.47f }; // #5B6478
+    float dimInactive = 0.08f;             // Spotlight dim outside active window
+    float dimScratchpad = 0.38f;           // Backdrop dim behind scratchpad overlay
+    bool windowBurst = true;               // Open/close neon wireframe bursts
+    bool dropPreview = true;               // Glowing tile drop-zone preview while dragging
+    bool splitHud = true;                  // Glowing divider seam + ratio pill on Alt+[ / ]
+    bool dwmBorderSync = true;             // Win11 DWMWA_BORDER_COLOR tinting
+    ColorRGB colFloat1{ 0.22f, 0.74f, 0.97f };      // #38BDF8
+    ColorRGB colFloat2{ 0.51f, 0.55f, 0.97f };      // #818CF8
+    ColorRGB colScratch1{ 0.20f, 0.83f, 0.60f };    // #34D399
+    ColorRGB colScratch2{ 0.02f, 0.71f, 0.83f };    // #06B6D4
 
     // Windows 11 DWM visual tweaks
     int dwmRoundCorners = 2;               // 0=default, 1=square, 2=round, 3=round-small
@@ -571,6 +594,48 @@ static std::string stripConfigComment(const std::string& line) {
     return line;
 }
 
+static void applyThemePreset(Config& cfg, std::string name) {
+    name = toLowerA(trim(name));
+    auto setHex = [](const char* h, ColorRGB& dst) { parseHexColor(h, dst); };
+    if (name == "peach-neon" || name == "peach" || name == "default") {
+        setHex("FF7E5F", cfg.col1); setHex("D946EF", cfg.col2); setHex("7C3AED", cfg.col3);
+        cfg.useCol3 = true;
+        setHex("38BDF8", cfg.colFloat1); setHex("818CF8", cfg.colFloat2);
+        setHex("34D399", cfg.colScratch1); setHex("06B6D4", cfg.colScratch2);
+        setHex("5B6478", cfg.colInactive);
+    } else if (name == "catppuccin" || name == "mocha") {
+        setHex("F5C2E7", cfg.col1); setHex("CBA6F7", cfg.col2); setHex("89B4FA", cfg.col3);
+        cfg.useCol3 = true;
+        setHex("94E2D5", cfg.colFloat1); setHex("89DCEB", cfg.colFloat2);
+        setHex("A6E3A1", cfg.colScratch1); setHex("F9E2AF", cfg.colScratch2);
+        setHex("585B70", cfg.colInactive);
+    } else if (name == "tokyo" || name == "tokyonight") {
+        setHex("7AA2F7", cfg.col1); setHex("BB9AF7", cfg.col2); setHex("2AC3DE", cfg.col3);
+        cfg.useCol3 = true;
+        setHex("7DCFFF", cfg.colFloat1); setHex("73DACA", cfg.colFloat2);
+        setHex("9ECE6A", cfg.colScratch1); setHex("2AC3DE", cfg.colScratch2);
+        setHex("414868", cfg.colInactive);
+    } else if (name == "cyberpunk" || name == "neon") {
+        setHex("00F5D4", cfg.col1); setHex("F15BB5", cfg.col2); setHex("FEE440", cfg.col3);
+        cfg.useCol3 = true;
+        setHex("00BBF9", cfg.colFloat1); setHex("9B5DE5", cfg.colFloat2);
+        setHex("00F5D4", cfg.colScratch1); setHex("FEE440", cfg.colScratch2);
+        setHex("4B4E6D", cfg.colInactive);
+    } else if (name == "nord") {
+        setHex("88C0D0", cfg.col1); setHex("81A1C1", cfg.col2); setHex("B48EAD", cfg.col3);
+        cfg.useCol3 = true;
+        setHex("8FBCBB", cfg.colFloat1); setHex("5E81AC", cfg.colFloat2);
+        setHex("A3BE8C", cfg.colScratch1); setHex("88C0D0", cfg.colScratch2);
+        setHex("4C566A", cfg.colInactive);
+    } else if (name == "mono" || name == "monochrome") {
+        setHex("FFFFFF", cfg.col1); setHex("94A3B8", cfg.col2); setHex("CBD5E1", cfg.col3);
+        cfg.useCol3 = true;
+        setHex("E2E8F0", cfg.colFloat1); setHex("64748B", cfg.colFloat2);
+        setHex("F8FAFC", cfg.colScratch1); setHex("94A3B8", cfg.colScratch2);
+        setHex("475569", cfg.colInactive);
+    }
+}
+
 static Config loadConfig() {
     Config cfg;
     fs::path p = getExeDir() / L"suprland.conf";
@@ -608,19 +673,40 @@ static Config loadConfig() {
                 else if (kLow == "gaps_out") cfg.gapsOut = std::clamp(std::stoi(val), 0, 200);
                 else if (kLow == "bar_top") cfg.barTop = std::clamp(std::stoi(val), 0, 300);
                 else if (kLow == "bar_bottom") cfg.barBottom = std::clamp(std::stoi(val), 0, 300);
-                else if (kLow == "border_size") cfg.borderSize = std::stof(val);
-                else if (kLow == "border_radius") cfg.borderRadius = std::stof(val);
+                else if (kLow == "border_size") cfg.borderSize = std::clamp(std::stof(val), 0.0f, 24.0f);
+                else if (kLow == "border_radius") cfg.borderRadius = std::clamp(std::stof(val), 0.0f, 48.0f);
+                else if (kLow == "theme") applyThemePreset(cfg, val);
+                else if (kLow == "border_style") {
+                    std::string bs = toLowerA(val);
+                    cfg.borderStyle = (bs == "linear") ? "linear" : "conic";
+                }
                 else if (kLow == "col_active_1") parseHexColor(val, cfg.col1);
                 else if (kLow == "col_active_2") parseHexColor(val, cfg.col2);
                 else if (kLow == "col_active_3") {
                     if (toLowerA(val) == "none" || val.empty()) cfg.useCol3 = false;
                     else cfg.useCol3 = parseHexColor(val, cfg.col3);
                 }
+                else if (kLow == "col_inactive") parseHexColor(val, cfg.colInactive);
+                else if (kLow == "col_float_1") parseHexColor(val, cfg.colFloat1);
+                else if (kLow == "col_float_2") parseHexColor(val, cfg.colFloat2);
+                else if (kLow == "col_scratchpad_1") parseHexColor(val, cfg.colScratch1);
+                else if (kLow == "col_scratchpad_2") parseHexColor(val, cfg.colScratch2);
                 else if (kLow == "gradient_speed") cfg.gradientSpeed = std::stof(val);
                 else if (kLow == "glow_size") cfg.glowSize = std::clamp(std::stof(val), 0.0f, 48.0f);
                 else if (kLow == "glow_intensity") cfg.glowIntensity = std::clamp(std::stof(val), 0.0f, 1.0f);
+                else if (kLow == "glow_breathe") cfg.glowBreathe = (std::stoi(val) != 0);
+                else if (kLow == "inner_rim") cfg.innerRim = std::clamp(std::stof(val), 0.0f, 1.0f);
                 else if (kLow == "border_glide_ms") cfg.borderGlideMs = std::clamp(std::stoi(val), 0, 1000);
                 else if (kLow == "border_shimmer") cfg.borderShimmer = (std::stoi(val) != 0);
+                else if (kLow == "border_trail") cfg.borderTrail = (std::stoi(val) != 0);
+                else if (kLow == "inactive_borders") cfg.inactiveBorders = (std::stoi(val) != 0);
+                else if (kLow == "border_inactive_size") cfg.borderInactiveSize = std::clamp(std::stof(val), 0.0f, 8.0f);
+                else if (kLow == "dim_inactive") cfg.dimInactive = std::clamp(std::stof(val), 0.0f, 0.60f);
+                else if (kLow == "dim_scratchpad") cfg.dimScratchpad = std::clamp(std::stof(val), 0.0f, 0.75f);
+                else if (kLow == "window_burst") cfg.windowBurst = (std::stoi(val) != 0);
+                else if (kLow == "drop_preview") cfg.dropPreview = (std::stoi(val) != 0);
+                else if (kLow == "split_hud") cfg.splitHud = (std::stoi(val) != 0);
+                else if (kLow == "dwm_border_sync") cfg.dwmBorderSync = (std::stoi(val) != 0);
                 else if (kLow == "focus_pulse") cfg.focusPulse = (std::stoi(val) != 0);
                 else if (kLow == "ws_hud") cfg.wsHud = (std::stoi(val) != 0);
                 else if (kLow == "ws_sweep") cfg.wsSweep = (std::stoi(val) != 0);
@@ -766,14 +852,41 @@ static void restoreAllOpacities() {
 }
 
 // ============================================================================
-// GPU Direct3D 11 + Direct2D 1.1 + DirectComposition Eyecandy Overlay
+// GPU Direct3D 11 + HLSL SDF + Direct2D 1.1 + DirectWrite + DirectComposition
 // ============================================================================
+
+enum class BorderAccentKind {
+    Tiled,
+    Floating,
+    Scratchpad
+};
 
 struct FocusPulseAnim {
     D2D1_RECT_F rect{};
     double startTime = 0.0;
     double duration = 0.32;
     bool active = false;
+};
+
+struct TrailSample {
+    D2D1_RECT_F rect{};
+    double time = 0.0;
+};
+
+struct WindowBurstAnim {
+    D2D1_RECT_F rect{};
+    double startTime = 0.0;
+    double duration = 0.22;
+    bool opening = true;
+};
+
+struct SplitHudState {
+    double startTime = -10.0;
+    double duration = 0.95;
+    D2D1_RECT_F area{};
+    bool vertical = true;
+    float splitPos = 0.0f;
+    float ratio = 0.5f;
 };
 
 struct WsHudState {
@@ -786,6 +899,204 @@ struct WsHudState {
     double sweepStart = -10.0;
 };
 
+struct OverlayFrameInput {
+    std::optional<RECT> targetBorder;
+    BorderAccentKind accentKind = BorderAccentKind::Tiled;
+    bool snapBorder = false;
+    bool isMovingHighlight = false;
+    int activeWs = 1;
+    const bool* occupied = nullptr;
+    std::wstring activeTitle;
+    const std::vector<RECT>* inactiveRects = nullptr;
+    std::optional<RECT> dropPreview;
+    bool scratchpadVisible = false;
+};
+
+constexpr int MAX_SHADER_INACTIVE = 8;
+
+struct alignas(16) BorderShaderCB {
+    float uQuad[4];    // left, top, right, bottom (px)
+    float uRect[4];    // active left, top, right, bottom (px)
+    float uScreen[4];  // width, height, timeSec, radius
+    float uParams[4];  // stroke, glowSize, glowIntensity, speed
+    float uFlags[4];   // useCol3, isConic, shimmerOn, breatheAmt
+    float uCol1[4];    // r, g, b, borderAlpha
+    float uCol2[4];    // r, g, b, moveBoost
+    float uCol3[4];    // r, g, b, innerRimAlpha
+    float uDim[4];     // dimAlpha, inactiveStroke, hasActive, inactiveCount
+    float uInactCol[4];// inactive r, g, b, alpha
+    float uInactive[MAX_SHADER_INACTIVE][4]; // left, top, right, bottom (px)
+};
+
+static const char* kBorderShaderHLSL = R"(
+cbuffer BorderCB : register(b0) {
+    float4 uQuad;
+    float4 uRect;
+    float4 uScreen;
+    float4 uParams;
+    float4 uFlags;
+    float4 uCol1;
+    float4 uCol2;
+    float4 uCol3;
+    float4 uDim;
+    float4 uInactCol;
+    float4 uInactive[8];
+};
+
+struct VSOut {
+    float4 pos : SV_POSITION;
+    float2 px  : TEXCOORD0;
+};
+
+VSOut VSMain(uint id : SV_VertexID) {
+    float2 uv = float2((id & 1u) ? 1.0 : 0.0, (id & 2u) ? 1.0 : 0.0);
+    float2 px = lerp(uQuad.xy, uQuad.zw, uv);
+    VSOut o;
+    o.px = px;
+    o.pos = float4(px.x / uScreen.x * 2.0 - 1.0, 1.0 - px.y / uScreen.y * 2.0, 0.0, 1.0);
+    return o;
+}
+
+float sdRoundBox(float2 px, float4 rect, float maxRad) {
+    float2 center = 0.5 * (rect.xy + rect.zw);
+    float2 halfSize = max(0.5 * (rect.zw - rect.xy), float2(1.0, 1.0));
+    float rad = min(maxRad, min(halfSize.x, halfSize.y));
+    float2 q = abs(px - center) - halfSize + rad;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rad;
+}
+
+float4 PSMain(VSOut i) : SV_TARGET {
+    float3 outPremul = float3(0.0, 0.0, 0.0);
+    float outA = 0.0;
+
+    float sd = 1e6;
+    if (uDim.z > 0.5) {
+        sd = sdRoundBox(i.px, uRect, uScreen.w);
+    }
+
+    // 1. Spotlight / scratchpad dim cutout veil (single-pass, zero D2D geometry allocations)
+    if (uDim.x > 0.001) {
+        float dimMask = uDim.x;
+        if (uDim.z > 0.5) {
+            dimMask *= smoothstep(-0.5, 0.5, sd);
+        }
+        outA = dimMask;
+    }
+
+    // 2. Subtle inactive window borders (up to 8 tiled/floating windows in the same pass)
+    int inactCnt = (int)(uDim.w + 0.5);
+    if (inactCnt > 0 && uDim.y > 0.1) {
+        float inHalf = uDim.y * 0.5;
+        float inMask = 0.0;
+        [loop]
+        for (int k = 0; k < inactCnt; ++k) {
+            float isd = sdRoundBox(i.px, uInactive[k], uScreen.w);
+            inMask = max(inMask, saturate(0.5 - (abs(isd) - inHalf)));
+        }
+        float ia = inMask * uInactCol.a;
+        if (ia > 0.001) {
+            outPremul = uInactCol.rgb * ia + outPremul * (1.0 - ia);
+            outA = ia + outA * (1.0 - ia);
+        }
+    }
+
+    if (uDim.z <= 0.5) {
+        return float4(saturate(outPremul), saturate(outA));
+    }
+
+    float2 center = 0.5 * (uRect.xy + uRect.zw);
+    float2 halfSize = max(0.5 * (uRect.zw - uRect.xy), float2(1.0, 1.0));
+    float2 p = i.px - center;
+
+    // 3. Seamless conic perimeter chase or rotating linear gradient
+    float3 gradCol;
+    if (uFlags.y > 0.5) {
+        float2 np = p / halfSize;
+        float ang = atan2(np.y, np.x);
+        float phase = frac((ang / 6.2831853) + uScreen.z * uParams.w * 0.22);
+        if (uFlags.x > 0.5) {
+            float s3 = phase * 3.0;
+            if (s3 < 1.0)      gradCol = lerp(uCol1.rgb, uCol2.rgb, smoothstep(0.0, 1.0, s3));
+            else if (s3 < 2.0) gradCol = lerp(uCol2.rgb, uCol3.rgb, smoothstep(0.0, 1.0, s3 - 1.0));
+            else               gradCol = lerp(uCol3.rgb, uCol1.rgb, smoothstep(0.0, 1.0, s3 - 2.0));
+        } else {
+            float s2 = 0.5 - 0.5 * cos(phase * 6.2831853);
+            gradCol = lerp(uCol1.rgb, uCol2.rgb, s2);
+        }
+    } else {
+        float aLin = uScreen.z * uParams.w;
+        float2 dir = float2(cos(aLin), sin(aLin));
+        float radLen = max(length(halfSize), 1.0);
+        float tLin = saturate(0.5 + 0.5 * dot(p, dir) / radLen);
+        if (uFlags.x > 0.5) {
+            gradCol = (tLin < 0.5) ? lerp(uCol1.rgb, uCol2.rgb, tLin * 2.0)
+                                   : lerp(uCol2.rgb, uCol3.rgb, (tLin - 0.5) * 2.0);
+        } else {
+            gradCol = lerp(uCol1.rgb, uCol2.rgb, tLin);
+        }
+    }
+
+    float halfStroke = max(uParams.x * 0.5, 0.0);
+    float borderMask = 0.0;
+    if (uParams.x > 0.1) {
+        borderMask = saturate(0.5 - (abs(sd) - halfStroke));
+    }
+
+    // 4. Smooth outer neon bloom (Gaussian core + exponential tail)
+    float moveBoost = uCol2.a;
+    float glowSize = uParams.y * moveBoost;
+    float glowMask = 0.0;
+    if (glowSize > 0.5 && uParams.z > 0.005) {
+        float outDist = max(sd - halfStroke, 0.0);
+        float sigma = max(glowSize * 0.42, 1.0);
+        float expGlow = exp(-outDist / sigma);
+        float gaussGlow = exp(-(outDist * outDist) / (2.0 * sigma * sigma));
+        float falloff = 0.62 * gaussGlow + 0.38 * expGlow;
+        float cutoff = smoothstep(glowSize * 2.6, glowSize * 0.75, outDist);
+        float breathe = 1.0 + uFlags.w * 0.18 * sin(uScreen.z * 2.1);
+        float outsideOnly = smoothstep(-1.0, 0.5, sd);
+        glowMask = saturate(falloff * cutoff * uParams.z * 0.72 * moveBoost * breathe) * outsideOnly;
+    }
+
+    // 5. Traveling specular shimmer glint restricted to the border stroke
+    float shimmerAmt = 0.0;
+    if (uFlags.z > 0.5 && borderMask > 0.001) {
+        float shAngle = uScreen.z * (uParams.w * 1.35 + 0.75);
+        float2 shPos = float2(cos(shAngle), sin(shAngle)) * halfSize * 1.02;
+        float shDist = length(p - shPos);
+        float shRadius = max(min(halfSize.x, halfSize.y) * 0.55, 80.0);
+        float glint = saturate(1.0 - shDist / shRadius);
+        shimmerAmt = glint * glint * glint * 0.68 * borderMask;
+    }
+
+    // 6. Crisp 1px glass inner rim highlight inside the window edge
+    float rimMask = 0.0;
+    if (uCol3.a > 0.001) {
+        float rimD = abs(sd + halfStroke + 0.85);
+        rimMask = saturate(0.75 - rimD) * uCol3.a;
+    }
+
+    // Premultiplied-alpha composite over dim veil + inactive borders
+    if (glowMask > 0.001) {
+        outPremul = gradCol * glowMask + outPremul * (1.0 - glowMask);
+        outA = glowMask + outA * (1.0 - glowMask);
+    }
+    if (rimMask > 0.001) {
+        float3 rCol = lerp(float3(1.0, 1.0, 1.0), gradCol, 0.25);
+        outPremul = rCol * rimMask + outPremul * (1.0 - rimMask);
+        outA = rimMask + outA * (1.0 - rimMask);
+    }
+    float bA = borderMask * uCol1.a;
+    if (bA > 0.001) {
+        float3 bCol = saturate(gradCol + float3(1.0, 1.0, 1.0) * (shimmerAmt / max(bA, 0.001)));
+        outPremul = bCol * bA + outPremul * (1.0 - bA);
+        outA = bA + outA * (1.0 - bA);
+    }
+
+    return float4(saturate(outPremul), saturate(outA));
+}
+)";
+
 class GpuOverlay {
 public:
     HWND hwnd = nullptr;
@@ -795,12 +1106,24 @@ public:
     int originY = 0;
 
     ComPtr<ID3D11Device> d3dDev;
+    ComPtr<ID3D11DeviceContext> d3dCtx;
     ComPtr<IDXGIDevice> dxgiDev;
     ComPtr<IDXGISwapChain1> swapChain;
+    ComPtr<ID3D11RenderTargetView> backBufRtv;
+    ComPtr<ID3D11VertexShader> borderVS;
+    ComPtr<ID3D11PixelShader> borderPS;
+    ComPtr<ID3D11Buffer> borderCB;
+    ComPtr<ID3D11BlendState> premulBlend;
+    ComPtr<ID3D11RasterizerState> noCullRS;
+
     ComPtr<ID2D1Factory1> d2dFactory;
     ComPtr<ID2D1Device> d2dDev;
     ComPtr<ID2D1DeviceContext> d2dCtx;
     ComPtr<ID2D1Bitmap1> targetBmp;
+    ComPtr<IDWriteFactory> dwriteFactory;
+    ComPtr<IDWriteTextFormat> dwPillFont;
+    ComPtr<IDWriteTextFormat> dwSmallFont;
+    ComPtr<IDWriteTextFormat> dwTitleFont;
     ComPtr<IDCompositionDevice> dcompDev;
     ComPtr<IDCompositionTarget> dcompTarget;
     ComPtr<IDCompositionVisual> dcompVisual;
@@ -815,11 +1138,18 @@ public:
     ComPtr<ID2D1SolidColorBrush> cachedHudBgBrush;
     ComPtr<ID2D1SolidColorBrush> cachedEmptyDotBrush;
     ComPtr<ID2D1SolidColorBrush> cachedOccDotBrush;
-    ColorRGB cachedC1{}, cachedC2{}, cachedC3{};
+    ComPtr<ID2D1SolidColorBrush> cachedInactiveBrush;
+    ComPtr<ID2D1SolidColorBrush> cachedDimBrush;
+    ComPtr<ID2D1SolidColorBrush> cachedWhiteBrush;
+    ComPtr<ID2D1SolidColorBrush> cachedDarkTextBrush;
+    ComPtr<ID2D1SolidColorBrush> cachedSheenBrush;
+    ComPtr<ID2D1SolidColorBrush> cachedDropFillBrush;
+    ColorRGB cachedC1{}, cachedC2{}, cachedC3{}, cachedInactiveCol{};
     bool cachedUseCol3 = true;
     bool brushColorsValid = false;
 
     float dpiScale = 1.0f;
+    float dwFontDpiScale = -1.0f;
     double lastInitAttempt = -10.0;
     uint64_t lastCfgVersion = 0;
 
@@ -828,13 +1158,20 @@ public:
     D2D1_RECT_F startRect{};
     D2D1_RECT_F goalRect{};
     D2D1_RECT_F lastDrawnRect{};
+    BorderAccentKind lastDrawnAccent = BorderAccentKind::Tiled;
+    size_t lastDrawnInactiveCount = 0;
     bool lastDrawnHadBorder = false;
     bool lastDrawnMoveHighlight = false;
+    bool lastDrawnScratchpad = false;
     double glideStart = 0.0;
     bool gliding = false;
+    double lastTrailPush = -10.0;
 
     FocusPulseAnim pulse;
     WsHudState hud;
+    SplitHudState splitHud;
+    std::vector<TrailSample> trail;
+    std::vector<WindowBurstAnim> bursts;
     bool lastWasEmpty = true;
 
     static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
@@ -860,11 +1197,28 @@ public:
         cachedHudBgBrush.Reset();
         cachedEmptyDotBrush.Reset();
         cachedOccDotBrush.Reset();
+        cachedInactiveBrush.Reset();
+        cachedDimBrush.Reset();
+        cachedWhiteBrush.Reset();
+        cachedDarkTextBrush.Reset();
+        cachedSheenBrush.Reset();
+        cachedDropFillBrush.Reset();
         brushColorsValid = false;
     }
 
     void releaseDeviceResources() {
         resetCachedBrushes();
+        dwTitleFont.Reset();
+        dwSmallFont.Reset();
+        dwPillFont.Reset();
+        dwFontDpiScale = -1.0f;
+        dwriteFactory.Reset();
+        noCullRS.Reset();
+        premulBlend.Reset();
+        borderCB.Reset();
+        borderPS.Reset();
+        borderVS.Reset();
+        backBufRtv.Reset();
         dcompVisual.Reset();
         dcompTarget.Reset();
         dcompDev.Reset();
@@ -874,6 +1228,7 @@ public:
         d2dFactory.Reset();
         swapChain.Reset();
         dxgiDev.Reset();
+        d3dCtx.Reset();
         d3dDev.Reset();
         lastWasEmpty = true;
         lastDrawnHadBorder = false;
@@ -893,12 +1248,99 @@ public:
         }
     }
 
+    void ensureDWriteFonts() {
+        if (!dwriteFactory) return;
+        if (std::abs(dwFontDpiScale - dpiScale) < 0.01f && dwPillFont && dwSmallFont && dwTitleFont) {
+            return;
+        }
+        dwPillFont.Reset();
+        dwSmallFont.Reset();
+        dwTitleFont.Reset();
+
+        auto makeFmt = [&](float pxSize, DWRITE_FONT_WEIGHT weight, ComPtr<IDWriteTextFormat>& out) {
+            if (SUCCEEDED(dwriteFactory->CreateTextFormat(
+                    L"Segoe UI", nullptr, weight, DWRITE_FONT_STYLE_NORMAL,
+                    DWRITE_FONT_STRETCH_NORMAL, pxSize * dpiScale, L"", &out))) {
+                out->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+                out->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                out->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+                DWRITE_TRIMMING trimOpt{};
+                trimOpt.granularity = DWRITE_TRIMMING_GRANULARITY_CHARACTER;
+                ComPtr<IDWriteInlineObject> ellipsis;
+                if (SUCCEEDED(dwriteFactory->CreateEllipsisTrimmingSign(out.Get(), &ellipsis))) {
+                    out->SetTrimming(&trimOpt, ellipsis.Get());
+                }
+            }
+        };
+        makeFmt(12.5f, DWRITE_FONT_WEIGHT_BOLD, dwPillFont);
+        makeFmt(11.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, dwSmallFont);
+        makeFmt(11.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, dwTitleFont);
+        dwFontDpiScale = dpiScale;
+    }
+
+    bool compileBorderShaders() {
+        ComPtr<ID3DBlob> vsBlob, psBlob, errBlob;
+        size_t srcLen = std::strlen(kBorderShaderHLSL);
+        if (FAILED(D3DCompile(kBorderShaderHLSL, srcLen, nullptr, nullptr, nullptr,
+                              "VSMain", "vs_4_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0,
+                              &vsBlob, &errBlob))) {
+            return false;
+        }
+        errBlob.Reset();
+        if (FAILED(D3DCompile(kBorderShaderHLSL, srcLen, nullptr, nullptr, nullptr,
+                              "PSMain", "ps_4_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0,
+                              &psBlob, &errBlob))) {
+            return false;
+        }
+        if (FAILED(d3dDev->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(),
+                                              nullptr, &borderVS))) {
+            return false;
+        }
+        if (FAILED(d3dDev->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(),
+                                             nullptr, &borderPS))) {
+            return false;
+        }
+
+        D3D11_BUFFER_DESC cbDesc{};
+        cbDesc.ByteWidth = sizeof(BorderShaderCB);
+        cbDesc.Usage = D3D11_USAGE_DYNAMIC;
+        cbDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+        cbDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+        if (FAILED(d3dDev->CreateBuffer(&cbDesc, nullptr, &borderCB))) return false;
+
+        D3D11_BLEND_DESC bd{};
+        bd.RenderTarget[0].BlendEnable = TRUE;
+        bd.RenderTarget[0].SrcBlend = D3D11_BLEND_ONE;
+        bd.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+        bd.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+        bd.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
+        bd.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
+        bd.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+        bd.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+        if (FAILED(d3dDev->CreateBlendState(&bd, &premulBlend))) return false;
+
+        D3D11_RASTERIZER_DESC rd{};
+        rd.FillMode = D3D11_FILL_SOLID;
+        rd.CullMode = D3D11_CULL_NONE;
+        rd.ScissorEnable = FALSE;
+        rd.DepthClipEnable = FALSE;
+        if (FAILED(d3dDev->CreateRasterizerState(&rd, &noCullRS))) return false;
+        return true;
+    }
+
     bool createBackBufferTarget() {
-        if (!swapChain || !d2dCtx) return false;
+        if (!swapChain || !d2dCtx || !d3dDev) return false;
+        backBufRtv.Reset();
         targetBmp.Reset();
         d2dCtx->SetTarget(nullptr);
+        if (d3dCtx) d3dCtx->OMSetRenderTargets(0, nullptr, nullptr);
+
+        ComPtr<ID3D11Texture2D> backTex;
+        if (FAILED(swapChain->GetBuffer(0, IID_PPV_ARGS(&backTex)))) return false;
+        d3dDev->CreateRenderTargetView(backTex.Get(), nullptr, &backBufRtv);
+
         ComPtr<IDXGISurface> backBuf;
-        if (FAILED(swapChain->GetBuffer(0, IID_PPV_ARGS(&backBuf)))) return false;
+        if (FAILED(backTex.As(&backBuf))) return false;
         D2D1_BITMAP_PROPERTIES1 bp = D2D1::BitmapProperties1(
             D2D1_BITMAP_OPTIONS_TARGET | D2D1_BITMAP_OPTIONS_CANNOT_DRAW,
             D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED));
@@ -916,13 +1358,18 @@ public:
         UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
         D3D_FEATURE_LEVEL fl{};
         HRESULT hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags,
-                                       nullptr, 0, D3D11_SDK_VERSION, &d3dDev, &fl, nullptr);
+                                       nullptr, 0, D3D11_SDK_VERSION, &d3dDev, &fl, &d3dCtx);
         if (FAILED(hr)) {
             hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, flags,
-                                   nullptr, 0, D3D11_SDK_VERSION, &d3dDev, &fl, nullptr);
+                                   nullptr, 0, D3D11_SDK_VERSION, &d3dDev, &fl, &d3dCtx);
             if (FAILED(hr)) return false;
         }
         if (FAILED(d3dDev.As(&dxgiDev))) return false;
+        ComPtr<IDXGIDevice1> dxgiDev1;
+        if (SUCCEEDED(dxgiDev.As(&dxgiDev1))) {
+            // Cut DXGI compositor queue from default 3 frames down to 1 for instant response.
+            dxgiDev1->SetMaximumFrameLatency(1);
+        }
 
         ComPtr<IDXGIAdapter> adapter;
         ComPtr<IDXGIFactory2> factory;
@@ -950,6 +1397,19 @@ public:
         if (FAILED(d2dDev->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, &d2dCtx))) return false;
         if (!createBackBufferTarget()) return false;
 
+        DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
+                            reinterpret_cast<IUnknown**>(dwriteFactory.GetAddressOf()));
+        ensureDWriteFonts();
+
+        // Compile HLSL SDF shader (optional — falls back seamlessly to D2D border if unavailable)
+        if (!compileBorderShaders()) {
+            borderVS.Reset();
+            borderPS.Reset();
+            borderCB.Reset();
+            premulBlend.Reset();
+            noCullRS.Reset();
+        }
+
         if (FAILED(DCompositionCreateDevice(dxgiDev.Get(), IID_PPV_ARGS(&dcompDev)))) return false;
         if (FAILED(dcompDev->CreateTargetForHwnd(hwnd, TRUE, &dcompTarget))) return false;
         if (FAILED(dcompDev->CreateVisual(&dcompVisual))) return false;
@@ -957,9 +1417,14 @@ public:
         if (FAILED(dcompTarget->SetRoot(dcompVisual.Get()))) return false;
         if (FAILED(dcompDev->Commit())) return false;
 
-        d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.07f, 0.07f, 0.10f, 1.0f), &cachedHudBgBrush);
+        d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.06f, 0.06f, 0.09f, 1.0f), &cachedHudBgBrush);
         d2dCtx->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 1.0f), &cachedEmptyDotBrush);
         d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.92f, 0.94f, 1.0f, 1.0f), &cachedOccDotBrush);
+        d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.0f, 0.0f, 0.0f, 1.0f), &cachedDimBrush);
+        d2dCtx->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 1.0f), &cachedWhiteBrush);
+        d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.06f, 0.07f, 0.11f, 1.0f), &cachedDarkTextBrush);
+        d2dCtx->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.18f), &cachedSheenBrush);
+        d2dCtx->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.10f), &cachedDropFillBrush);
 
         D2D1_GRADIENT_STOP sStops[2] = {
             { 0.0f, D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.58f) },
@@ -1007,12 +1472,18 @@ public:
         updateMonitorMetrics();
         SetWindowPos(hwnd, HWND_TOPMOST, originX, originY, width, height,
                      SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        ensureDWriteFonts();
         if (!swapChain || !d2dCtx) {
             createDeviceResources();
             return;
         }
+        backBufRtv.Reset();
         targetBmp.Reset();
         d2dCtx->SetTarget(nullptr);
+        if (d3dCtx) {
+            d3dCtx->OMSetRenderTargets(0, nullptr, nullptr);
+            d3dCtx->Flush();
+        }
         HRESULT hr = swapChain->ResizeBuffers(2, static_cast<UINT>(width), static_cast<UINT>(height),
                                               DXGI_FORMAT_B8G8R8A8_UNORM, 0);
         if (FAILED(hr) || !createBackBufferTarget()) {
@@ -1021,11 +1492,32 @@ public:
         lastDrawnHadBorder = false;
     }
 
+    void resolveAccentPalette(const Config& cfg, BorderAccentKind kind,
+                              ColorRGB& c1, ColorRGB& c2, ColorRGB& c3, bool& use3) const {
+        if (kind == BorderAccentKind::Floating) {
+            c1 = cfg.colFloat1;
+            c2 = cfg.colFloat2;
+            c3 = cfg.colFloat1;
+            use3 = false;
+        } else if (kind == BorderAccentKind::Scratchpad) {
+            c1 = cfg.colScratch1;
+            c2 = cfg.colScratch2;
+            c3 = cfg.colScratch1;
+            use3 = false;
+        } else {
+            c1 = cfg.col1;
+            c2 = cfg.col2;
+            c3 = cfg.col3;
+            use3 = cfg.useCol3;
+        }
+    }
+
     void ensureGradientBrushes(const Config& cfg) {
         if (brushColorsValid &&
             colorEq(cachedC1, cfg.col1) && colorEq(cachedC2, cfg.col2) &&
             colorEq(cachedC3, cfg.col3) && cachedUseCol3 == cfg.useCol3 &&
-            cachedGradBrush && cachedSweepBrush) {
+            colorEq(cachedInactiveCol, cfg.colInactive) &&
+            cachedGradBrush && cachedSweepBrush && cachedInactiveBrush) {
             return;
         }
 
@@ -1033,6 +1525,7 @@ public:
         cachedGradBrush.Reset();
         cachedSweepStops.Reset();
         cachedSweepBrush.Reset();
+        cachedInactiveBrush.Reset();
 
         D2D1_GRADIENT_STOP stops[3]{};
         UINT count = cfg.useCol3 ? 3 : 2;
@@ -1063,21 +1556,49 @@ public:
                 cachedSweepStops.Get(), &cachedSweepBrush);
         }
 
+        d2dCtx->CreateSolidColorBrush(
+            D2D1::ColorF(cfg.colInactive.r, cfg.colInactive.g, cfg.colInactive.b, 0.62f),
+            &cachedInactiveBrush);
+
         cachedC1 = cfg.col1;
         cachedC2 = cfg.col2;
         cachedC3 = cfg.col3;
+        cachedInactiveCol = cfg.colInactive;
         cachedUseCol3 = cfg.useCol3;
-        brushColorsValid = (cachedGradBrush != nullptr && cachedSweepBrush != nullptr);
+        brushColorsValid = (cachedGradBrush != nullptr && cachedSweepBrush != nullptr && cachedInactiveBrush != nullptr);
     }
 
-    void triggerPulse(const RECT& r) {
-        pulse.rect = D2D1::RectF(
+    D2D1_RECT_F toLocal(const RECT& r) const {
+        return D2D1::RectF(
             static_cast<float>(r.left - originX),
             static_cast<float>(r.top - originY),
             static_cast<float>(r.right - originX),
             static_cast<float>(r.bottom - originY));
+    }
+
+    void triggerPulse(const RECT& r) {
+        pulse.rect = toLocal(r);
         pulse.startTime = nowSeconds();
         pulse.active = true;
+    }
+
+    void triggerBurst(const RECT& r, bool opening) {
+        if ((r.right - r.left) < 40 || (r.bottom - r.top) < 30) return;
+        WindowBurstAnim b;
+        b.rect = toLocal(r);
+        b.startTime = nowSeconds();
+        b.duration = opening ? 0.24 : 0.20;
+        b.opening = opening;
+        bursts.push_back(b);
+        if (bursts.size() > 16) bursts.erase(bursts.begin());
+    }
+
+    void triggerSplitHud(const RECT& workArea, bool vertical, float splitPos, float ratio) {
+        splitHud.startTime = nowSeconds();
+        splitHud.area = toLocal(workArea);
+        splitHud.vertical = vertical;
+        splitHud.splitPos = splitPos - static_cast<float>(vertical ? originX : originY);
+        splitHud.ratio = ratio;
     }
 
     void triggerWorkspaceHud(int oldWs, int newWs) {
@@ -1106,14 +1627,167 @@ public:
         return cachedGradBrush.Get();
     }
 
+    void drawShaderBorder(const Config& cfg, BorderAccentKind accentKind, double now,
+                          bool isMovingHighlight, bool hasActive, float dimAlpha,
+                          const std::vector<RECT>* inactiveRects, int shaderInactCount,
+                          bool overwriteTarget) {
+        if (!d3dCtx || !backBufRtv || !borderVS || !borderPS || !borderCB || !premulBlend || !noCullRS) {
+            return;
+        }
+        float s = dpiScale;
+        float stroke = cfg.borderSize * s;
+        float glowSz = cfg.glowSize * s;
+        float moveBoost = isMovingHighlight ? 1.35f : 1.0f;
+        float pad = glowSz * moveBoost * 2.8f + stroke + 6.0f * s;
+        float inStroke = cfg.borderInactiveSize * s;
+
+        D3D11_MAPPED_SUBRESOURCE mapped{};
+        if (FAILED(d3dCtx->Map(borderCB.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) return;
+
+        ColorRGB c1{}, c2{}, c3{};
+        bool use3 = true;
+        resolveAccentPalette(cfg, accentKind, c1, c2, c3, use3);
+
+        auto* cb = static_cast<BorderShaderCB*>(mapped.pData);
+        if (dimAlpha > 0.001f || overwriteTarget) {
+            cb->uQuad[0] = 0.0f;
+            cb->uQuad[1] = 0.0f;
+            cb->uQuad[2] = static_cast<float>(width);
+            cb->uQuad[3] = static_cast<float>(height);
+        } else {
+            float ql = hasActive ? (curRect.left - pad) : static_cast<float>(width);
+            float qt = hasActive ? (curRect.top - pad) : static_cast<float>(height);
+            float qr = hasActive ? (curRect.right + pad) : 0.0f;
+            float qb = hasActive ? (curRect.bottom + pad) : 0.0f;
+            for (int k = 0; k < shaderInactCount; ++k) {
+                D2D1_RECT_F ir = toLocal((*inactiveRects)[static_cast<size_t>(k)]);
+                ql = std::min(ql, ir.left - inStroke - 2.0f);
+                qt = std::min(qt, ir.top - inStroke - 2.0f);
+                qr = std::max(qr, ir.right + inStroke + 2.0f);
+                qb = std::max(qb, ir.bottom + inStroke + 2.0f);
+            }
+            cb->uQuad[0] = std::max(0.0f, ql);
+            cb->uQuad[1] = std::max(0.0f, qt);
+            cb->uQuad[2] = std::min(static_cast<float>(width), qr);
+            cb->uQuad[3] = std::min(static_cast<float>(height), qb);
+        }
+        cb->uRect[0] = curRect.left;
+        cb->uRect[1] = curRect.top;
+        cb->uRect[2] = curRect.right;
+        cb->uRect[3] = curRect.bottom;
+        cb->uScreen[0] = static_cast<float>(width);
+        cb->uScreen[1] = static_cast<float>(height);
+        cb->uScreen[2] = static_cast<float>(std::fmod(now, 3600.0));
+        cb->uScreen[3] = cfg.borderRadius * s;
+        cb->uParams[0] = stroke;
+        cb->uParams[1] = glowSz;
+        cb->uParams[2] = cfg.glowIntensity;
+        cb->uParams[3] = cfg.gradientSpeed;
+        cb->uFlags[0] = use3 ? 1.0f : 0.0f;
+        cb->uFlags[1] = (cfg.borderStyle == "linear") ? 0.0f : 1.0f;
+        cb->uFlags[2] = cfg.borderShimmer ? 1.0f : 0.0f;
+        cb->uFlags[3] = cfg.glowBreathe ? 1.0f : 0.0f;
+        cb->uCol1[0] = c1.r; cb->uCol1[1] = c1.g; cb->uCol1[2] = c1.b;
+        cb->uCol1[3] = isMovingHighlight ? 0.99f : 0.96f;
+        cb->uCol2[0] = c2.r; cb->uCol2[1] = c2.g; cb->uCol2[2] = c2.b;
+        cb->uCol2[3] = moveBoost;
+        cb->uCol3[0] = c3.r; cb->uCol3[1] = c3.g; cb->uCol3[2] = c3.b;
+        cb->uCol3[3] = cfg.innerRim;
+        cb->uDim[0] = dimAlpha;
+        cb->uDim[1] = inStroke;
+        cb->uDim[2] = hasActive ? 1.0f : 0.0f;
+        cb->uDim[3] = static_cast<float>(shaderInactCount);
+        cb->uInactCol[0] = cfg.colInactive.r;
+        cb->uInactCol[1] = cfg.colInactive.g;
+        cb->uInactCol[2] = cfg.colInactive.b;
+        cb->uInactCol[3] = 0.62f;
+        for (int k = 0; k < shaderInactCount; ++k) {
+            D2D1_RECT_F ir = toLocal((*inactiveRects)[static_cast<size_t>(k)]);
+            cb->uInactive[k][0] = ir.left;
+            cb->uInactive[k][1] = ir.top;
+            cb->uInactive[k][2] = ir.right;
+            cb->uInactive[k][3] = ir.bottom;
+        }
+        d3dCtx->Unmap(borderCB.Get(), 0);
+
+        D3D11_VIEWPORT vp{};
+        vp.Width = static_cast<float>(width);
+        vp.Height = static_cast<float>(height);
+        vp.MaxDepth = 1.0f;
+
+        ID3D11RenderTargetView* rtv = backBufRtv.Get();
+        d3dCtx->OMSetRenderTargets(1, &rtv, nullptr);
+        d3dCtx->RSSetViewports(1, &vp);
+        d3dCtx->RSSetState(noCullRS.Get());
+        float blendFactor[4]{};
+        d3dCtx->OMSetBlendState(overwriteTarget ? nullptr : premulBlend.Get(), blendFactor, 0xFFFFFFFF);
+        d3dCtx->IASetInputLayout(nullptr);
+        d3dCtx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+        d3dCtx->VSSetShader(borderVS.Get(), nullptr, 0);
+        d3dCtx->VSSetConstantBuffers(0, 1, borderCB.GetAddressOf());
+        d3dCtx->PSSetShader(borderPS.Get(), nullptr, 0);
+        d3dCtx->PSSetConstantBuffers(0, 1, borderCB.GetAddressOf());
+        d3dCtx->Draw(4, 0);
+        d3dCtx->OMSetRenderTargets(0, nullptr, nullptr);
+    }
+
+    void drawD2DFallbackBorder(const Config& cfg, double now, bool isMovingHighlight) {
+        float s = dpiScale;
+        float rad = cfg.borderRadius * s;
+        float stroke = cfg.borderSize * s;
+        float glowSz = cfg.glowSize * s;
+        float moveBoost = isMovingHighlight ? 1.35f : 1.0f;
+
+        if (glowSz > 0.5f && cfg.glowIntensity > 0.01f) {
+            constexpr int LAYERS = 7;
+            for (int i = LAYERS; i >= 1; --i) {
+                float frac = static_cast<float>(i) / static_cast<float>(LAYERS);
+                float expand = frac * glowSz * moveBoost;
+                float falloff = (1.0f - frac) * (1.0f - frac);
+                float alpha = cfg.glowIntensity * 0.24f * falloff * moveBoost;
+                if (alpha < 0.004f) continue;
+
+                auto* glowBrush = getRotatingGradient(curRect, cfg, now, std::min(alpha, 0.9f));
+                if (glowBrush) {
+                    D2D1_RECT_F gr = D2D1::RectF(
+                        curRect.left - expand * 0.5f, curRect.top - expand * 0.5f,
+                        curRect.right + expand * 0.5f, curRect.bottom + expand * 0.5f);
+                    d2dCtx->DrawRoundedRectangle(
+                        D2D1::RoundedRect(gr, rad + expand * 0.35f, rad + expand * 0.35f),
+                        glowBrush, stroke + expand * 0.85f);
+                }
+            }
+        }
+        if (stroke > 0.1f) {
+            auto* borderBrush = getRotatingGradient(curRect, cfg, now, isMovingHighlight ? 0.98f : 0.95f);
+            if (borderBrush) {
+                d2dCtx->DrawRoundedRectangle(
+                    D2D1::RoundedRect(curRect, rad, rad), borderBrush, stroke);
+            }
+            if (cfg.borderShimmer && cachedShimmerBrush) {
+                float cx = (curRect.left + curRect.right) * 0.5f;
+                float cy = (curRect.top + curRect.bottom) * 0.5f;
+                float w = curRect.right - curRect.left;
+                float h = curRect.bottom - curRect.top;
+                double ang = now * (cfg.gradientSpeed * 1.45 + 0.8);
+                float sx = cx + static_cast<float>(std::cos(ang)) * (w * 0.55f);
+                float sy = cy + static_cast<float>(std::sin(ang)) * (h * 0.55f);
+                float shineR = std::max(120.0f * s, std::min(w, h) * 0.38f);
+                cachedShimmerBrush->SetCenter(D2D1::Point2F(sx, sy));
+                cachedShimmerBrush->SetRadiusX(shineR);
+                cachedShimmerBrush->SetRadiusY(shineR);
+                d2dCtx->DrawRoundedRectangle(
+                    D2D1::RoundedRect(curRect, rad, rad), cachedShimmerBrush.Get(), stroke * 0.9f);
+            }
+        }
+    }
+
     static bool rectClose(const D2D1_RECT_F& a, const D2D1_RECT_F& b) {
         return std::abs(a.left - b.left) <= 0.5f && std::abs(a.top - b.top) <= 0.5f &&
                std::abs(a.right - b.right) <= 0.5f && std::abs(a.bottom - b.bottom) <= 0.5f;
     }
 
-    bool render(const Config& cfg, uint64_t cfgVersion, std::optional<RECT> targetBorder,
-                bool snapBorder, bool isMovingHighlight, int,
-                const bool occupied[NUM_WORKSPACES + 1]) {
+    bool render(const Config& cfg, uint64_t cfgVersion, const OverlayFrameInput& in) {
         double now = nowSeconds();
         if (!d2dCtx || !swapChain) {
             if (hwnd && (now - lastInitAttempt) >= 1.0) {
@@ -1122,28 +1796,49 @@ public:
             return false;
         }
 
-        bool hudActive = cfg.wsHud && ((now - hud.lastTriggerTime) < 1.35);
+        // Prune expired trails & bursts
+        if (cfg.borderTrail) {
+            trail.erase(std::remove_if(trail.begin(), trail.end(), [&](const TrailSample& ts) {
+                return (now - ts.time) >= 0.19;
+            }), trail.end());
+        } else {
+            trail.clear();
+        }
+        if (cfg.windowBurst) {
+            bursts.erase(std::remove_if(bursts.begin(), bursts.end(), [&](const WindowBurstAnim& b) {
+                return (now - b.startTime) >= b.duration;
+            }), bursts.end());
+        } else {
+            bursts.clear();
+        }
+
+        bool hudActive = cfg.wsHud && ((now - hud.lastTriggerTime) < 1.55);
         bool sweepActive = cfg.wsSweep && hud.sweepDir != 0 && ((now - hud.sweepStart) < 0.34);
         bool pulseActive = cfg.focusPulse && pulse.active && ((now - pulse.startTime) < pulse.duration);
+        bool splitActive = cfg.splitHud && ((now - splitHud.startTime) < splitHud.duration);
+        bool hasTrail = cfg.borderTrail && !trail.empty();
+        bool hasBursts = cfg.windowBurst && !bursts.empty();
+        bool hasDrop = cfg.dropPreview && in.dropPreview.has_value();
+        size_t inactTotal = in.inactiveRects ? in.inactiveRects->size() : 0;
+        bool hasInactive = cfg.inactiveBorders && cfg.borderInactiveSize > 0.1f && inactTotal > 0;
+        float dimAlpha = in.scratchpadVisible ? cfg.dimScratchpad
+                                              : (in.targetBorder.has_value() ? cfg.dimInactive : 0.0f);
+        bool hasDim = dimAlpha > 0.005f && cachedDimBrush != nullptr;
         if (!pulseActive) pulse.active = false;
 
-        bool hasAnything = targetBorder.has_value() || hudActive || sweepActive || pulseActive;
+        bool hasAnything = in.targetBorder.has_value() || hudActive || sweepActive || pulseActive ||
+                           splitActive || hasTrail || hasBursts || hasDrop || hasInactive || hasDim;
         if (!hasAnything && lastWasEmpty) {
             return false;
         }
 
-        bool ambientAnim = targetBorder.has_value() &&
-                           (std::abs(cfg.gradientSpeed) > 0.0001f || cfg.borderShimmer);
+        bool ambientAnim = in.targetBorder.has_value() &&
+                           (std::abs(cfg.gradientSpeed) > 0.0001f || cfg.borderShimmer || cfg.glowBreathe);
 
-        D2D1_RECT_F dst{};
-        if (targetBorder.has_value()) {
-            dst = D2D1::RectF(
-                static_cast<float>(targetBorder->left - originX),
-                static_cast<float>(targetBorder->top - originY),
-                static_cast<float>(targetBorder->right - originX),
-                static_cast<float>(targetBorder->bottom - originY));
+        if (in.targetBorder.has_value()) {
+            D2D1_RECT_F dst = toLocal(*in.targetBorder);
 
-            if (!hasBorderRect || snapBorder || cfg.borderGlideMs <= 0) {
+            if (!hasBorderRect || in.snapBorder || cfg.borderGlideMs <= 0) {
                 curRect = startRect = goalRect = dst;
                 hasBorderRect = true;
                 gliding = false;
@@ -1157,6 +1852,12 @@ public:
                     gliding = true;
                 }
                 if (gliding) {
+                    if (cfg.borderTrail && (now - lastTrailPush) >= 0.014) {
+                        trail.push_back(TrailSample{ curRect, now });
+                        if (trail.size() > 8) trail.erase(trail.begin());
+                        lastTrailPush = now;
+                        hasTrail = true;
+                    }
                     double t = (now - glideStart) / (cfg.borderGlideMs / 1000.0);
                     if (t >= 1.0) {
                         curRect = goalRect;
@@ -1171,10 +1872,14 @@ public:
                 }
             }
 
-            // Skip redundant redraws when only a static border is visible and unchanged.
-            if (!hudActive && !sweepActive && !pulseActive && !gliding && !ambientAnim &&
-                !lastWasEmpty && lastDrawnHadBorder && lastCfgVersion == cfgVersion &&
-                lastDrawnMoveHighlight == isMovingHighlight && rectClose(lastDrawnRect, curRect)) {
+            if (!hudActive && !sweepActive && !pulseActive && !splitActive && !hasTrail &&
+                !hasBursts && !hasDrop && !gliding && !ambientAnim && !lastWasEmpty &&
+                lastDrawnHadBorder && lastCfgVersion == cfgVersion &&
+                lastDrawnAccent == in.accentKind &&
+                lastDrawnMoveHighlight == in.isMovingHighlight &&
+                lastDrawnScratchpad == in.scratchpadVisible &&
+                lastDrawnInactiveCount == inactTotal &&
+                rectClose(lastDrawnRect, curRect)) {
                 return false;
             }
         } else {
@@ -1183,176 +1888,351 @@ public:
         }
 
         ensureGradientBrushes(cfg);
-
-        d2dCtx->BeginDraw();
-        d2dCtx->Clear(D2D1::ColorF(0, 0, 0, 0));
-
         float s = dpiScale;
+        float rad = cfg.borderRadius * s;
+        bool shaderReady = borderVS && borderPS && borderCB && premulBlend && noCullRS && backBufRtv;
+        bool useShaderPass = shaderReady && (in.targetBorder.has_value() || hasDim || hasInactive);
+        int shaderInactCount = (useShaderPass && hasInactive)
+                                   ? static_cast<int>(std::min(inactTotal, static_cast<size_t>(MAX_SHADER_INACTIVE)))
+                                   : 0;
+        bool hasD2DInactiveOverflow = hasInactive && (static_cast<int>(inactTotal) > shaderInactCount);
+        bool hasD2DDimFallback = !useShaderPass && hasDim;
+        bool hasD2DBorderFallback = !useShaderPass && in.targetBorder.has_value();
 
-        // 1. Active window border + multi-layer glow + specular shimmer
-        if (targetBorder.has_value()) {
-            float rad = cfg.borderRadius * s;
-            float stroke = cfg.borderSize * s;
-            float glowSz = cfg.glowSize * s;
-            float moveBoost = isMovingHighlight ? 1.35f : 1.0f;
+        // ---- Pass 1 (background): ONLY when D2D fallback / drop preview / trails / bursts are active ----
+        // In steady state, dim veil + up to 8 inactive borders + active glowing border ALL run in 1 shader draw!
+        bool needPass1 = hasD2DDimFallback || hasD2DInactiveOverflow || hasDrop || hasTrail || hasBursts || hasD2DBorderFallback;
+        if (needPass1) {
+            d2dCtx->BeginDraw();
+            d2dCtx->Clear(D2D1::ColorF(0, 0, 0, 0));
 
-            if (glowSz > 0.5f && cfg.glowIntensity > 0.01f) {
-                constexpr int LAYERS = 7;
-                for (int i = LAYERS; i >= 1; --i) {
-                    float frac = static_cast<float>(i) / static_cast<float>(LAYERS);
-                    float expand = frac * glowSz * moveBoost;
-                    float falloff = (1.0f - frac) * (1.0f - frac);
-                    float alpha = cfg.glowIntensity * 0.24f * falloff * moveBoost;
-                    if (alpha < 0.004f) continue;
+            if (hasD2DDimFallback && cachedDimBrush) {
+                cachedDimBrush->SetOpacity(dimAlpha);
+                D2D1_RECT_F fullScreen = D2D1::RectF(0, 0, static_cast<float>(width), static_cast<float>(height));
+                if (in.targetBorder.has_value() && d2dFactory) {
+                    ComPtr<ID2D1RectangleGeometry> outerGeo;
+                    ComPtr<ID2D1RoundedRectangleGeometry> holeGeo;
+                    ComPtr<ID2D1GeometryGroup> cutoutGeo;
+                    if (SUCCEEDED(d2dFactory->CreateRectangleGeometry(fullScreen, &outerGeo)) &&
+                        SUCCEEDED(d2dFactory->CreateRoundedRectangleGeometry(
+                            D2D1::RoundedRect(curRect, rad, rad), &holeGeo))) {
+                        ID2D1Geometry* geos[2] = { outerGeo.Get(), holeGeo.Get() };
+                        if (SUCCEEDED(d2dFactory->CreateGeometryGroup(
+                                D2D1_FILL_MODE_ALTERNATE, geos, 2, &cutoutGeo))) {
+                            d2dCtx->FillGeometry(cutoutGeo.Get(), cachedDimBrush.Get());
+                        }
+                    }
+                } else {
+                    d2dCtx->FillRectangle(fullScreen, cachedDimBrush.Get());
+                }
+            }
 
-                    auto* glowBrush = getRotatingGradient(curRect, cfg, now, std::min(alpha, 0.9f));
-                    if (glowBrush) {
-                        D2D1_RECT_F gr = D2D1::RectF(
-                            curRect.left - expand * 0.5f,
-                            curRect.top - expand * 0.5f,
-                            curRect.right + expand * 0.5f,
-                            curRect.bottom + expand * 0.5f);
+            if (hasD2DInactiveOverflow && cachedInactiveBrush) {
+                float inStroke = cfg.borderInactiveSize * s;
+                for (size_t k = static_cast<size_t>(shaderInactCount); k < inactTotal; ++k) {
+                    D2D1_RECT_F lr = toLocal((*in.inactiveRects)[k]);
+                    d2dCtx->DrawRoundedRectangle(
+                        D2D1::RoundedRect(lr, rad, rad), cachedInactiveBrush.Get(), inStroke);
+                }
+            }
+
+            // 1c. Drag-to-swap drop-zone preview card
+            if (hasDrop) {
+                D2D1_RECT_F dr = toLocal(*in.dropPreview);
+                if (cachedDropFillBrush) {
+                    cachedDropFillBrush->SetOpacity(0.14f);
+                    d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(dr, rad, rad), cachedDropFillBrush.Get());
+                }
+                auto* db = getRotatingGradient(dr, cfg, now, 0.28f);
+                if (db) {
+                    d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(dr, rad, rad), db);
+                }
+                auto* dRim = getRotatingGradient(dr, cfg, now, 0.90f);
+                if (dRim) {
+                    d2dCtx->DrawRoundedRectangle(
+                        D2D1::RoundedRect(dr, rad, rad), dRim, std::max(2.0f * s, cfg.borderSize * s));
+                }
+            }
+
+            // 1d. Motion comet trail ghosts during glide/swap
+            if (hasTrail) {
+                for (const auto& ts : trail) {
+                    double age = (now - ts.time) / 0.19;
+                    if (age < 0.0 || age >= 1.0) continue;
+                    float a = static_cast<float>((1.0 - age) * (1.0 - age)) * 0.38f;
+                    auto* tb = getRotatingGradient(ts.rect, cfg, now, a);
+                    if (tb) {
                         d2dCtx->DrawRoundedRectangle(
-                            D2D1::RoundedRect(gr, rad + expand * 0.35f, rad + expand * 0.35f),
-                            glowBrush, stroke + expand * 0.85f);
+                            D2D1::RoundedRect(ts.rect, rad, rad), tb,
+                            std::max(1.0f * s, cfg.borderSize * s * (1.0f - static_cast<float>(age) * 0.5f)));
                     }
                 }
             }
 
-            if (stroke > 0.1f) {
-                auto* borderBrush = getRotatingGradient(curRect, cfg, now, isMovingHighlight ? 0.98f : 0.95f);
-                if (borderBrush) {
+            // 1e. Window open/close wireframe burst outlines
+            if (hasBursts) {
+                for (const auto& b : bursts) {
+                    double t = std::clamp((now - b.startTime) / b.duration, 0.0, 1.0);
+                    float ease = static_cast<float>(1.0 - std::pow(1.0 - t, 3.0));
+                    float alpha = static_cast<float>((1.0 - t) * (1.0 - t)) * 0.72f;
+                    float w = b.rect.right - b.rect.left;
+                    float h = b.rect.bottom - b.rect.top;
+                    float cx = (b.rect.left + b.rect.right) * 0.5f;
+                    float cy = (b.rect.top + b.rect.bottom) * 0.5f;
+                    float scale = b.opening ? (0.90f + 0.12f * ease) : (1.0f - 0.14f * ease);
+                    D2D1_RECT_F br = D2D1::RectF(
+                        cx - w * 0.5f * scale, cy - h * 0.5f * scale,
+                        cx + w * 0.5f * scale, cy + h * 0.5f * scale);
+                    auto* bb = getRotatingGradient(br, cfg, now, alpha);
+                    if (bb) {
+                        d2dCtx->DrawRoundedRectangle(
+                            D2D1::RoundedRect(br, rad * scale, rad * scale), bb,
+                            std::max(1.2f * s, cfg.borderSize * s * (1.3f - 0.6f * ease)));
+                    }
+                }
+            }
+
+            // Fallback D2D border if HLSL shader is unavailable
+            if (hasD2DBorderFallback) {
+                drawD2DFallbackBorder(cfg, now, in.isMovingHighlight);
+            }
+
+            HRESULT hr1 = d2dCtx->EndDraw();
+            if (hr1 == D2DERR_RECREATE_TARGET) {
+                releaseDeviceResources();
+                return false;
+            }
+        } else if (d3dCtx && backBufRtv && !(useShaderPass && dimAlpha > 0.001f)) {
+            const float clearZero[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
+            d3dCtx->ClearRenderTargetView(backBufRtv.Get(), clearZero);
+        }
+
+        // ---- Pass 2 (hero): Single D3D11 HLSL pass for dim veil + inactive borders + active SDF border ----
+        if (useShaderPass) {
+            bool overwriteTarget = (!needPass1 && dimAlpha > 0.001f);
+            drawShaderBorder(cfg, in.accentKind, now, in.isMovingHighlight,
+                             in.targetBorder.has_value(), hasDim ? dimAlpha : 0.0f,
+                             in.inactiveRects, shaderInactCount, overwriteTarget);
+        }
+
+        // ---- Pass 3 (foreground): pulse ripple + split HUD + workspace sweep + frosted pill HUD ----
+        bool needPass3 = pulseActive || splitActive || sweepActive || hudActive;
+        if (needPass3) {
+            d2dCtx->BeginDraw();
+
+            // 3a. Focus Pulse Ripple
+            if (pulseActive) {
+                double t = std::clamp((now - pulse.startTime) / pulse.duration, 0.0, 1.0);
+                float ease = static_cast<float>(1.0 - std::pow(1.0 - t, 3.0));
+                float expand = (2.0f + ease * 24.0f) * s;
+                float alpha = static_cast<float>((1.0 - t) * (1.0 - t)) * 0.65f;
+                auto* pBrush = getRotatingGradient(pulse.rect, cfg, now, alpha);
+                if (pBrush) {
+                    D2D1_RECT_F pr = D2D1::RectF(
+                        pulse.rect.left - expand, pulse.rect.top - expand,
+                        pulse.rect.right + expand, pulse.rect.bottom + expand);
                     d2dCtx->DrawRoundedRectangle(
-                        D2D1::RoundedRect(curRect, rad, rad), borderBrush, stroke);
+                        D2D1::RoundedRect(pr, rad + expand * 0.4f, rad + expand * 0.4f),
+                        pBrush, std::max(1.2f * s, cfg.borderSize * s * (1.1f - ease * 0.6f)));
+                }
+            }
+
+            // 3b. Split-Ratio Glowing Divider & Glass Pill
+            if (splitActive) {
+                double age = now - splitHud.startTime;
+                float alpha = 1.0f;
+                if (age < 0.08) alpha = static_cast<float>(age / 0.08);
+                else if (age > 0.65) alpha = static_cast<float>(std::max(0.0, 1.0 - (age - 0.65) / 0.30));
+
+                D2D1_RECT_F glowBar{}, coreBar{};
+                float midX = (splitHud.area.left + splitHud.area.right) * 0.5f;
+                float midY = (splitHud.area.top + splitHud.area.bottom) * 0.5f;
+                if (splitHud.vertical) {
+                    glowBar = D2D1::RectF(splitHud.splitPos - 6.0f * s, splitHud.area.top,
+                                          splitHud.splitPos + 6.0f * s, splitHud.area.bottom);
+                    coreBar = D2D1::RectF(splitHud.splitPos - 1.75f * s, splitHud.area.top,
+                                          splitHud.splitPos + 1.75f * s, splitHud.area.bottom);
+                    midX = splitHud.splitPos;
+                } else {
+                    glowBar = D2D1::RectF(splitHud.area.left, splitHud.splitPos - 6.0f * s,
+                                          splitHud.area.right, splitHud.splitPos + 6.0f * s);
+                    coreBar = D2D1::RectF(splitHud.area.left, splitHud.splitPos - 1.75f * s,
+                                          splitHud.area.right, splitHud.splitPos + 1.75f * s);
+                    midY = splitHud.splitPos;
+                }
+                auto* gb = getRotatingGradient(glowBar, cfg, now, 0.28f * alpha);
+                if (gb) d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(glowBar, 6.0f * s, 6.0f * s), gb);
+                auto* cb = getRotatingGradient(coreBar, cfg, now, 0.92f * alpha);
+                if (cb) d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(coreBar, 2.0f * s, 2.0f * s), cb);
+
+                float pillW = 86.0f * s;
+                float pillH = 26.0f * s;
+                D2D1_RECT_F spRect = D2D1::RectF(midX - pillW * 0.5f, midY - pillH * 0.5f,
+                                                 midX + pillW * 0.5f, midY + pillH * 0.5f);
+                if (cachedHudBgBrush) {
+                    cachedHudBgBrush->SetOpacity(0.86f * alpha);
+                    d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(spRect, 13.0f * s, 13.0f * s), cachedHudBgBrush.Get());
+                }
+                auto* rimB = getRotatingGradient(spRect, cfg, now, 0.80f * alpha);
+                if (rimB) d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(spRect, 13.0f * s, 13.0f * s), rimB, 1.4f * s);
+
+                if (dwSmallFont && cachedWhiteBrush) {
+                    int pA = static_cast<int>(std::lround(splitHud.ratio * 100.0f));
+                    wchar_t txt[32]{};
+                    swprintf_s(txt, L"%d%% | %d%%", pA, 100 - pA);
+                    cachedWhiteBrush->SetOpacity(0.95f * alpha);
+                    d2dCtx->DrawTextW(txt, static_cast<UINT32>(wcslen(txt)),
+                                      dwSmallFont.Get(), spRect, cachedWhiteBrush.Get());
+                }
+            }
+
+            // 3c. Directional Workspace Edge Light-Sweep
+            if (sweepActive && cachedSweepBrush) {
+                double t = std::clamp((now - hud.sweepStart) / 0.34, 0.0, 1.0);
+                float fade = static_cast<float>(std::sin(t * PI_D)) * 0.36f;
+                float barW = 140.0f * s;
+                float x = (hud.sweepDir > 0)
+                              ? (static_cast<float>(width) * static_cast<float>(1.0 - t) - barW * 0.5f)
+                              : (static_cast<float>(width) * static_cast<float>(t) - barW * 0.5f);
+                cachedSweepBrush->SetStartPoint(D2D1::Point2F(x, 0));
+                cachedSweepBrush->SetEndPoint(D2D1::Point2F(x + barW, 0));
+                cachedSweepBrush->SetOpacity(fade);
+                d2dCtx->FillRectangle(D2D1::RectF(x, 0, x + barW, static_cast<float>(height)),
+                                      cachedSweepBrush.Get());
+            }
+
+            // 3d. Frosted Glass Workspace Switcher Pill OSD (with DirectWrite numbers & window title)
+            if (hudActive) {
+                ensureDWriteFonts();
+                double age = now - hud.lastTriggerTime;
+                float alpha = 1.0f;
+                if (age < 0.14) alpha = static_cast<float>(age / 0.14);
+                else if (age > 1.15) alpha = static_cast<float>(std::max(0.0, 1.0 - (age - 1.15) / 0.40));
+
+                double pT = std::clamp((now - hud.pillAnimStart) / 0.24, 0.0, 1.0);
+                float pEase = static_cast<float>(cfg.wsBezier.eval(pT));
+                hud.currentPillPos = hud.fromPillPos + (hud.targetPillPos - hud.fromPillPos) * pEase;
+
+                float hudW = 368.0f * s;
+                float hudH = 46.0f * s;
+                float slideUp = (1.0f - alpha) * 12.0f * s;
+                float hx = (static_cast<float>(width) - hudW) * 0.5f;
+                float hy = static_cast<float>(height) - 88.0f * s - static_cast<float>(cfg.barBottom) + slideUp;
+                D2D1_RECT_F hr = D2D1::RectF(hx, hy, hx + hudW, hy + hudH);
+
+                // Subtle focused window title capsule above the workspace pill
+                if (!in.activeTitle.empty() && dwTitleFont && cachedHudBgBrush && cachedWhiteBrush) {
+                    std::wstring disp = in.activeTitle;
+                    if (disp.size() > 42) disp = disp.substr(0, 41) + L"\u2026";
+                    float tw = std::clamp(static_cast<float>(disp.size()) * 7.4f + 28.0f, 96.0f, 340.0f) * s;
+                    float th = 24.0f * s;
+                    D2D1_RECT_F tr = D2D1::RectF(
+                        (static_cast<float>(width) - tw) * 0.5f, hy - th - 8.0f * s,
+                        (static_cast<float>(width) + tw) * 0.5f, hy - 8.0f * s);
+                    cachedHudBgBrush->SetOpacity(0.72f * alpha);
+                    d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(tr, 12.0f * s, 12.0f * s), cachedHudBgBrush.Get());
+                    if (cachedSheenBrush) {
+                        cachedSheenBrush->SetOpacity(0.16f * alpha);
+                        d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(tr, 12.0f * s, 12.0f * s), cachedSheenBrush.Get(), 1.0f * s);
+                    }
+                    cachedWhiteBrush->SetOpacity(0.88f * alpha);
+                    d2dCtx->DrawTextW(disp.c_str(), static_cast<UINT32>(disp.size()),
+                                      dwTitleFont.Get(), tr, cachedWhiteBrush.Get());
                 }
 
-                if (cfg.borderShimmer && cachedShimmerBrush) {
-                    float cx = (curRect.left + curRect.right) * 0.5f;
-                    float cy = (curRect.top + curRect.bottom) * 0.5f;
-                    float w = curRect.right - curRect.left;
-                    float h = curRect.bottom - curRect.top;
-                    double ang = now * (cfg.gradientSpeed * 1.45 + 0.8);
-                    float sx = cx + static_cast<float>(std::cos(ang)) * (w * 0.55f);
-                    float sy = cy + static_cast<float>(std::sin(ang)) * (h * 0.55f);
-                    float shineR = std::max(120.0f * s, std::min(w, h) * 0.38f);
-                    cachedShimmerBrush->SetCenter(D2D1::Point2F(sx, sy));
-                    cachedShimmerBrush->SetRadiusX(shineR);
-                    cachedShimmerBrush->SetRadiusY(shineR);
-                    d2dCtx->DrawRoundedRectangle(
-                        D2D1::RoundedRect(curRect, rad, rad), cachedShimmerBrush.Get(), stroke * 0.9f);
+                // Soft outer pill glow
+                auto* hudGlow = getRotatingGradient(hr, cfg, now, 0.24f * alpha);
+                if (hudGlow) {
+                    D2D1_RECT_F ghr = D2D1::RectF(hr.left - 4 * s, hr.top - 4 * s, hr.right + 4 * s, hr.bottom + 4 * s);
+                    d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(ghr, 26.0f * s, 26.0f * s), hudGlow, 9.0f * s);
+                }
+
+                // Frosted pill body
+                if (cachedHudBgBrush) {
+                    cachedHudBgBrush->SetOpacity(0.82f * alpha);
+                    d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(hr, 23.0f * s, 23.0f * s), cachedHudBgBrush.Get());
+                }
+
+                // Glass inner top sheen
+                if (cachedSheenBrush) {
+                    cachedSheenBrush->SetOpacity(0.20f * alpha);
+                    d2dCtx->DrawLine(
+                        D2D1::Point2F(hr.left + 22.0f * s, hr.top + 1.2f * s),
+                        D2D1::Point2F(hr.right - 22.0f * s, hr.top + 1.2f * s),
+                        cachedSheenBrush.Get(), 1.0f * s);
+                }
+
+                // Gradient pill rim
+                auto* rimBrush = getRotatingGradient(hr, cfg, now, 0.72f * alpha);
+                if (rimBrush) {
+                    d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(hr, 23.0f * s, 23.0f * s), rimBrush, 1.5f * s);
+                }
+
+                float padX = 28.0f * s;
+                float span = hudW - padX * 2.0f;
+                float step = span / static_cast<float>(NUM_WORKSPACES - 1);
+                float cy = hy + hudH * 0.5f;
+
+                // Sliding active neon capsule
+                float pillCx = hx + padX + step * hud.currentPillPos;
+                D2D1_RECT_F pr = D2D1::RectF(pillCx - 16.0f * s, cy - 13.0f * s, pillCx + 16.0f * s, cy + 13.0f * s);
+                auto* pillBrush = getRotatingGradient(pr, cfg, now, 0.96f * alpha);
+                if (pillBrush) {
+                    d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(pr, 13.0f * s, 13.0f * s), pillBrush);
+                }
+
+                if (cachedEmptyDotBrush) cachedEmptyDotBrush->SetOpacity(0.28f * alpha);
+                if (cachedOccDotBrush) cachedOccDotBrush->SetOpacity(0.82f * alpha);
+
+                for (int ws = 1; ws <= NUM_WORKSPACES; ++ws) {
+                    float cx = hx + padX + step * static_cast<float>(ws - 1);
+                    float dist = std::abs(static_cast<float>(ws - 1) - hud.currentPillPos);
+                    bool isUnderPill = (dist < 0.42f);
+                    bool isOcc = (in.occupied && in.occupied[ws]);
+
+                    if (dwPillFont && cachedWhiteBrush && cachedDarkTextBrush) {
+                        D2D1_RECT_F cell = D2D1::RectF(cx - 14.0f * s, cy - 14.0f * s, cx + 14.0f * s, cy + 12.0f * s);
+                        wchar_t digit[2] = { static_cast<wchar_t>(L'0' + ws), L'\0' };
+                        if (isUnderPill) {
+                            cachedDarkTextBrush->SetOpacity(0.95f * alpha);
+                            d2dCtx->DrawTextW(digit, 1, dwPillFont.Get(), cell, cachedDarkTextBrush.Get());
+                        } else {
+                            cachedWhiteBrush->SetOpacity((isOcc ? 0.88f : 0.30f) * alpha);
+                            d2dCtx->DrawTextW(digit, 1, dwPillFont.Get(), cell, cachedWhiteBrush.Get());
+                        }
+                    }
+
+                    if (!isUnderPill && isOcc && cachedOccDotBrush) {
+                        d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy + 12.0f * s), 2.3f * s, 2.3f * s),
+                                            cachedOccDotBrush.Get());
+                    }
                 }
             }
-        }
 
-        // 2. Focus Pulse Ripple
-        if (pulseActive) {
-            double t = std::clamp((now - pulse.startTime) / pulse.duration, 0.0, 1.0);
-            float ease = static_cast<float>(1.0 - std::pow(1.0 - t, 3.0));
-            float expand = (2.0f + ease * 24.0f) * s;
-            float alpha = static_cast<float>((1.0 - t) * (1.0 - t)) * 0.65f;
-            auto* pBrush = getRotatingGradient(pulse.rect, cfg, now, alpha);
-            if (pBrush) {
-                D2D1_RECT_F pr = D2D1::RectF(
-                    pulse.rect.left - expand,
-                    pulse.rect.top - expand,
-                    pulse.rect.right + expand,
-                    pulse.rect.bottom + expand);
-                d2dCtx->DrawRoundedRectangle(
-                    D2D1::RoundedRect(pr, cfg.borderRadius * s + expand * 0.4f, cfg.borderRadius * s + expand * 0.4f),
-                    pBrush, std::max(1.2f * s, cfg.borderSize * s * (1.1f - ease * 0.6f)));
+            HRESULT hr3 = d2dCtx->EndDraw();
+            if (hr3 == D2DERR_RECREATE_TARGET) {
+                releaseDeviceResources();
+                return false;
             }
         }
 
-        // 3. Directional Workspace Edge Light-Sweep
-        if (sweepActive && cachedSweepBrush) {
-            double t = std::clamp((now - hud.sweepStart) / 0.34, 0.0, 1.0);
-            float fade = static_cast<float>(std::sin(t * PI_D)) * 0.36f;
-            float barW = 140.0f * s;
-            float x = (hud.sweepDir > 0)
-                          ? (static_cast<float>(width) * static_cast<float>(1.0 - t) - barW * 0.5f)
-                          : (static_cast<float>(width) * static_cast<float>(t) - barW * 0.5f);
-            cachedSweepBrush->SetStartPoint(D2D1::Point2F(x, 0));
-            cachedSweepBrush->SetEndPoint(D2D1::Point2F(x + barW, 0));
-            cachedSweepBrush->SetOpacity(fade);
-            d2dCtx->FillRectangle(D2D1::RectF(x, 0, x + barW, static_cast<float>(height)),
-                                  cachedSweepBrush.Get());
-        }
-
-        // 4. Frosted Glass Workspace Switcher Pill OSD
-        if (hudActive) {
-            double age = now - hud.lastTriggerTime;
-            float alpha = 1.0f;
-            if (age < 0.14) alpha = static_cast<float>(age / 0.14);
-            else if (age > 0.95) alpha = static_cast<float>(std::max(0.0, 1.0 - (age - 0.95) / 0.40));
-
-            double pT = std::clamp((now - hud.pillAnimStart) / 0.24, 0.0, 1.0);
-            float pEase = static_cast<float>(cfg.wsBezier.eval(pT));
-            hud.currentPillPos = hud.fromPillPos + (hud.targetPillPos - hud.fromPillPos) * pEase;
-
-            float hudW = 310.0f * s;
-            float hudH = 42.0f * s;
-            float slideUp = (1.0f - alpha) * 10.0f * s;
-            float hx = (static_cast<float>(width) - hudW) * 0.5f;
-            float hy = static_cast<float>(height) - 84.0f * s - static_cast<float>(cfg.barBottom) + slideUp;
-            D2D1_RECT_F hr = D2D1::RectF(hx, hy, hx + hudW, hy + hudH);
-
-            auto* hudGlow = getRotatingGradient(hr, cfg, now, 0.22f * alpha);
-            if (hudGlow) {
-                D2D1_RECT_F ghr = D2D1::RectF(hr.left - 4 * s, hr.top - 4 * s, hr.right + 4 * s, hr.bottom + 4 * s);
-                d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(ghr, 24.0f * s, 24.0f * s), hudGlow, 8.0f * s);
-            }
-
-            if (cachedHudBgBrush) {
-                cachedHudBgBrush->SetOpacity(0.80f * alpha);
-                d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(hr, 21.0f * s, 21.0f * s), cachedHudBgBrush.Get());
-            }
-
-            auto* rimBrush = getRotatingGradient(hr, cfg, now, 0.65f * alpha);
-            if (rimBrush) {
-                d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(hr, 21.0f * s, 21.0f * s), rimBrush, 1.5f * s);
-            }
-
-            float padX = 24.0f * s;
-            float span = hudW - padX * 2.0f;
-            float step = span / static_cast<float>(NUM_WORKSPACES - 1);
-            float cy = hy + hudH * 0.5f;
-
-            if (cachedEmptyDotBrush) cachedEmptyDotBrush->SetOpacity(0.22f * alpha);
-            if (cachedOccDotBrush) cachedOccDotBrush->SetOpacity(0.65f * alpha);
-
-            for (int ws = 1; ws <= NUM_WORKSPACES; ++ws) {
-                float cx = hx + padX + step * static_cast<float>(ws - 1);
-                float dist = std::abs(static_cast<float>(ws - 1) - hud.currentPillPos);
-                if (dist < 0.35f) continue;
-                float r = (occupied[ws] ? 5.0f : 3.5f) * s;
-                auto* b = occupied[ws] ? cachedOccDotBrush.Get() : cachedEmptyDotBrush.Get();
-                if (b) d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy), r, r), b);
-            }
-
-            float pillCx = hx + padX + step * hud.currentPillPos;
-            D2D1_RECT_F pr = D2D1::RectF(pillCx - 14.0f * s, cy - 6.0f * s, pillCx + 14.0f * s, cy + 6.0f * s);
-            auto* pillBrush = getRotatingGradient(pr, cfg, now, 0.96f * alpha);
-            if (pillBrush) {
-                d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(pr, 6.0f * s, 6.0f * s), pillBrush);
-            }
-        }
-
-        HRESULT hrEnd = d2dCtx->EndDraw();
-        HRESULT hrPres = (hrEnd == S_OK) ? swapChain->Present(1, 0) : hrEnd;
-        if (hrEnd == D2DERR_RECREATE_TARGET ||
-            hrPres == DXGI_ERROR_DEVICE_REMOVED ||
-            hrPres == DXGI_ERROR_DEVICE_RESET) {
+        HRESULT hrPres = swapChain->Present(1, 0);
+        if (hrPres == DXGI_ERROR_DEVICE_REMOVED || hrPres == DXGI_ERROR_DEVICE_RESET) {
             releaseDeviceResources();
             return false;
         }
 
         lastWasEmpty = !hasAnything;
-        lastDrawnHadBorder = targetBorder.has_value();
+        lastDrawnHadBorder = in.targetBorder.has_value();
         lastDrawnRect = curRect;
-        lastDrawnMoveHighlight = isMovingHighlight;
+        lastDrawnAccent = in.accentKind;
+        lastDrawnMoveHighlight = in.isMovingHighlight;
+        lastDrawnScratchpad = in.scratchpadVisible;
+        lastDrawnInactiveCount = inactTotal;
         lastCfgVersion = cfgVersion;
 
-        return hudActive || sweepActive || pulseActive || gliding || ambientAnim;
+        return hudActive || sweepActive || pulseActive || splitActive ||
+               hasTrail || hasBursts || gliding || ambientAnim;
     }
 
     void destroy() {
@@ -1371,6 +2251,8 @@ public:
 struct WinAnim {
     RECT start{};
     RECT end{};
+    int padL = 0;
+    int padT = 0;
     double startTime = 0.0;
     double duration = 0.23;
     bool fadeIn = false;
@@ -1387,6 +2269,7 @@ struct ManagedWin {
     bool scratchpad = false;
     bool hiddenByWm = false;
     RECT floatRect{};
+    RECT lastRect{};
     bool hasAppliedRule = false;
     bool hasSizeRule = false;
     bool hasAppliedDwm = false;
@@ -1409,7 +2292,11 @@ static bool g_swallowedVk[256]{};
 static int g_activeWs = 1;
 static bool g_scratchpadVisible = false;
 static HWND g_focusedHwnd = nullptr;
+static HWND g_prevDwmFocused = nullptr;
 static HWND g_lastTiledFocus[NUM_WORKSPACES + 1]{};
+static bool g_geomDirty = true;
+static double g_lastGeomRefresh = -10.0;
+static bool g_activeIsFullscreen = false;
 
 static std::unordered_map<HWND, ManagedWin> g_wins;
 static std::vector<HWND> g_wsOrder[NUM_WORKSPACES + 1];
@@ -1600,6 +2487,52 @@ static bool matchesRule(HWND hwnd, const WindowRule& rule) {
     return toLowerA(target).find(toLowerA(rule.matchPattern)) != std::string::npos;
 }
 
+static COLORREF colorToColorRef(const ColorRGB& c) {
+    BYTE r = static_cast<BYTE>(std::clamp(c.r, 0.0f, 1.0f) * 255.0f);
+    BYTE g = static_cast<BYTE>(std::clamp(c.g, 0.0f, 1.0f) * 255.0f);
+    BYTE b = static_cast<BYTE>(std::clamp(c.b, 0.0f, 1.0f) * 255.0f);
+    return RGB(r, g, b);
+}
+
+static void applyDwmBorderColor(HWND hwnd, bool focused) {
+    if (!hwnd || !IsWindow(hwnd)) return;
+    COLORREF col = SUPR_DWMWA_COLOR_DEFAULT;
+    if (g_cfg.dwmBorderSync) {
+        auto it = g_wins.find(hwnd);
+        if (focused && it != g_wins.end()) {
+            if (it->second.scratchpad) col = colorToColorRef(g_cfg.colScratch1);
+            else if (it->second.floating) col = colorToColorRef(g_cfg.colFloat1);
+            else col = colorToColorRef(g_cfg.col1);
+        } else if (focused) {
+            col = colorToColorRef(g_cfg.col1);
+        } else {
+            col = colorToColorRef(g_cfg.colInactive);
+        }
+    }
+    DwmSetWindowAttribute(hwnd, SUPR_DWMWA_BORDER_COLOR, &col, sizeof(col));
+}
+
+static void syncAllDwmBorders(bool forceAll = false) {
+    if (forceAll) {
+        for (auto& [h, mw] : g_wins) {
+            if (IsWindow(h) && !mw.hiddenByWm) {
+                applyDwmBorderColor(h, h == g_focusedHwnd);
+            }
+        }
+        g_prevDwmFocused = g_focusedHwnd;
+        return;
+    }
+    if (g_prevDwmFocused != g_focusedHwnd) {
+        if (g_prevDwmFocused && IsWindow(g_prevDwmFocused)) {
+            applyDwmBorderColor(g_prevDwmFocused, false);
+        }
+        if (g_focusedHwnd && IsWindow(g_focusedHwnd)) {
+            applyDwmBorderColor(g_focusedHwnd, true);
+        }
+        g_prevDwmFocused = g_focusedHwnd;
+    }
+}
+
 static void applyDwmEyecandy(HWND hwnd) {
     if (!hwnd || !IsWindow(hwnd)) return;
     DWORD corner = static_cast<DWORD>(g_cfg.dwmRoundCorners);
@@ -1612,6 +2545,7 @@ static void applyDwmEyecandy(HWND hwnd) {
         else if (g_cfg.dwmBackdrop == "tabbed") bt = SUPR_DWMSBT_TABBED;
         DwmSetWindowAttribute(hwnd, SUPR_DWMWA_SYSTEMBACKDROP_TYPE, &bt, sizeof(bt));
     }
+    applyDwmBorderColor(hwnd, hwnd == g_focusedHwnd);
 }
 
 static void syncWindowOpacity(HWND hwnd) {
@@ -1712,6 +2646,8 @@ static void unhideAllWindows() {
     RECT wa = getWorkArea();
     for (auto& [h, mw] : g_wins) {
         if (!IsWindow(h)) continue;
+        COLORREF defCol = SUPR_DWMWA_COLOR_DEFAULT;
+        DwmSetWindowAttribute(h, SUPR_DWMWA_BORDER_COLOR, &defCol, sizeof(defCol));
         mw.hiddenByWm = false;
         if (!IsWindowVisible(h)) ShowWindow(h, SW_SHOWNOACTIVATE);
         if (IsIconic(h)) continue;
@@ -1758,6 +2694,12 @@ static void buildDwindleRects(const std::vector<HWND>& list, const RECT& area,
     }
 }
 
+static void setWindowPosFast(HWND hwnd, const RECT& target, int padL, int padT) {
+    if (!hwnd || !IsWindow(hwnd)) return;
+    SetWindowPos(hwnd, nullptr, target.left - padL, target.top - padT, 0, 0,
+                 SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS);
+}
+
 static void scheduleWindowAnim(HWND hwnd, const RECT& from, const RECT& to,
                                double durationSec, bool isWs, bool fadeIn, bool fadeOut,
                                bool hideOnEnd, bool moveTranslucent) {
@@ -1780,11 +2722,22 @@ static void scheduleWindowAnim(HWND hwnd, const RECT& from, const RECT& to,
         setWindowVisualRect(hwnd, sizedFrom, true);
     }
 
+    // Cache DWM frame padding once so animation ticks need zero DwmGetWindowAttribute calls.
+    int padL = 0, padT = 0;
+    RECT win{}, ext{};
+    if (GetWindowRect(hwnd, &win) &&
+        SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &ext, sizeof(ext)))) {
+        padL = std::clamp(static_cast<int>(ext.left - win.left), 0, 32);
+        padT = std::clamp(static_cast<int>(ext.top - win.top), 0, 32);
+    }
+
     WinAnim a;
     a.start = from;
     a.start.right = a.start.left + (to.right - to.left);
     a.start.bottom = a.start.top + (to.bottom - to.top);
     a.end = to;
+    a.padL = padL;
+    a.padT = padT;
     a.startTime = nowSeconds();
     a.duration = std::max(0.05, durationSec);
     a.fadeIn = fadeIn;
@@ -1793,6 +2746,7 @@ static void scheduleWindowAnim(HWND hwnd, const RECT& from, const RECT& to,
     a.isWsAnim = isWs;
     a.moveTranslucent = moveTranslucent && posChanged;
     g_anims[hwnd] = a;
+    g_geomDirty = true;
 
     if (a.moveTranslucent && g_cfg.moveOpacityOnAnim && !fadeIn && !fadeOut) {
         syncWindowOpacity(hwnd);
@@ -2263,6 +3217,7 @@ static void focusWindow(HWND hwnd, bool pulse = true) {
         g_overlay.triggerPulse(getVisualRect(hwnd));
     }
     syncAllOpacities();
+    syncAllDwmBorders();
     broadcastState();
 }
 
@@ -2274,6 +3229,7 @@ static void registerWindow(HWND hwnd, bool initialScan = false) {
     mw.hwnd = hwnd;
     mw.workspace = g_activeWs;
     mw.floatRect = getVisualRect(hwnd);
+    mw.lastRect = mw.floatRect;
 
     for (const auto& rule : g_cfg.rules) {
         if (!matchesRule(hwnd, rule)) continue;
@@ -2316,6 +3272,9 @@ static void registerWindow(HWND hwnd, bool initialScan = false) {
     } else if (!mw.floating) {
         retileWorkspace(g_activeWs, !initialScan, false);
     }
+    if (!initialScan && g_cfg.windowBurst && mw.workspace == g_activeWs) {
+        g_overlay.triggerBurst(mw.lastRect, true);
+    }
     syncWindowOpacity(hwnd);
     broadcastState();
 }
@@ -2325,7 +3284,12 @@ static void unregisterWindow(HWND hwnd) {
     if (it == g_wins.end()) return;
     int ws = it->second.workspace;
     bool wasHidden = it->second.hiddenByWm;
+    bool wasScratch = it->second.scratchpad;
+    RECT lastRect = it->second.lastRect;
     g_wins.erase(it);
+    if (g_cfg.windowBurst && !wasHidden && (ws == g_activeWs || (wasScratch && g_scratchpadVisible))) {
+        g_overlay.triggerBurst(lastRect, false);
+    }
     g_anims.erase(hwnd);
     applyWindowAlpha(hwnd, 255);
     g_opacityMap.erase(hwnd);
@@ -2629,8 +3593,10 @@ static void reloadConfigLive() {
     for (auto& [h, mw] : g_wins) {
         if (IsWindow(h)) applyDwmEyecandy(h);
     }
+    g_geomDirty = true;
     retileWorkspace(g_activeWs, true, false);
     syncAllOpacities();
+    syncAllDwmBorders(true);
     if (g_focusedHwnd && IsWindow(g_focusedHwnd)) {
         g_overlay.triggerPulse(getVisualRect(g_focusedHwnd));
     }
@@ -2672,6 +3638,17 @@ static std::string executeAction(std::string action, std::string args) {
             float d = std::stof(args);
             g_wsSplitBias[g_activeWs] = std::clamp(g_wsSplitBias[g_activeWs] + d, -0.32f, 0.32f);
             retileWorkspace(g_activeWs, true, false);
+            if (g_cfg.splitHud && g_wsOrder[g_activeWs].size() >= 2) {
+                RECT wa = getWorkArea();
+                int w = wa.right - wa.left;
+                int h = wa.bottom - wa.top;
+                bool vertical = (w >= h);
+                float ratio = std::clamp(0.5f + g_wsSplitBias[g_activeWs], 0.18f, 0.82f);
+                float splitPos = vertical
+                                     ? (static_cast<float>(wa.left) + static_cast<float>(w - g_cfg.gapsIn) * ratio + static_cast<float>(g_cfg.gapsIn) * 0.5f)
+                                     : (static_cast<float>(wa.top) + static_cast<float>(h - g_cfg.gapsIn) * ratio + static_cast<float>(g_cfg.gapsIn) * 0.5f);
+                g_overlay.triggerSplitHud(wa, vertical, splitPos, ratio);
+            }
         } catch (...) {}
     } else if (action == "togglefloating") {
         toggleFloating();
@@ -2730,6 +3707,7 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
 
     switch (event) {
         case EVENT_SYSTEM_MOVESIZESTART: {
+            g_geomDirty = true;
             HWND root = GetAncestor(hwnd, GA_ROOT);
             if (root && root != g_overlay.hwnd && root != g_msgHwnd && g_wins.count(root)) {
                 g_dragHwnd = root;
@@ -2760,6 +3738,7 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
             break;
         }
         case EVENT_SYSTEM_MOVESIZEEND: {
+            g_geomDirty = true;
             HWND root = GetAncestor(hwnd, GA_ROOT);
             HWND prev = g_dragHwnd;
             g_dragHwnd = nullptr;
@@ -2798,6 +3777,7 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
             break;
         }
         case EVENT_SYSTEM_FOREGROUND: {
+            g_geomDirty = true;
             HWND root = GetAncestor(hwnd, GA_ROOT);
             if (root && g_wins.count(root) && !g_wins[root].hiddenByWm) {
                 bool changed = (g_focusedHwnd != root);
@@ -2805,16 +3785,19 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
                 if (!g_wins[root].scratchpad) g_lastTiledFocus[g_wins[root].workspace] = root;
                 if (changed && g_cfg.focusPulse) g_overlay.triggerPulse(getVisualRect(root));
                 syncAllOpacities();
+                syncAllDwmBorders();
                 broadcastState();
             } else {
                 g_focusedHwnd = root;
                 syncAllOpacities();
+                syncAllDwmBorders();
                 broadcastState();
             }
             break;
         }
         case EVENT_OBJECT_SHOW:
         case EVENT_SYSTEM_MINIMIZEEND: {
+            g_geomDirty = true;
             auto it = g_wins.find(hwnd);
             if (it != g_wins.end()) {
                 if (it->second.hiddenByWm) {
@@ -2840,6 +3823,7 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
         }
         case EVENT_OBJECT_HIDE:
         case EVENT_SYSTEM_MINIMIZESTART: {
+            g_geomDirty = true;
             auto it = g_wins.find(hwnd);
             if (it != g_wins.end() && !it->second.hiddenByWm) {
                 unregisterWindow(hwnd);
@@ -2847,6 +3831,7 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
             break;
         }
         case EVENT_OBJECT_DESTROY:
+            g_geomDirty = true;
             if (g_wins.count(hwnd)) {
                 unregisterWindow(hwnd);
             }
@@ -2954,7 +3939,10 @@ static void stepAnimations() {
             cur.top    = a.start.top    + static_cast<LONG>((a.end.top    - a.start.top)    * e);
             cur.right  = cur.left + (a.end.right  - a.end.left);
             cur.bottom = cur.top  + (a.end.bottom - a.end.top);
-            setWindowVisualRect(h, cur, false);
+            setWindowPosFast(h, cur, a.padL, a.padT);
+            auto wit = g_wins.find(h);
+            if (wit != g_wins.end()) wit->second.lastRect = cur;
+            g_geomDirty = true;
 
             if (a.fadeIn) {
                 BYTE alpha = static_cast<BYTE>(std::clamp(t, 0.05, 1.0) * 255.0);
@@ -2991,34 +3979,91 @@ static void tickOverlayAndWatchdog() {
     stepAnimations();
 
     bool occupied[NUM_WORKSPACES + 1]{};
+    bool hasVisibleScratch = false;
+    static std::vector<RECT> s_inactiveRects;
+    s_inactiveRects.clear();
+
+    OverlayFrameInput in;
+    in.activeWs = g_activeWs;
+    in.occupied = occupied;
+
+    HWND active = g_dragHwnd ? g_dragHwnd : g_focusedHwnd;
+    double now = nowSeconds();
+    bool refreshGeom = g_geomDirty || (now - g_lastGeomRefresh) >= 0.15;
+    if (refreshGeom) {
+        g_geomDirty = false;
+        g_lastGeomRefresh = now;
+        g_activeIsFullscreen = (active && IsWindow(active)) ? isFullscreenWindow(active) : false;
+    } else if (active == g_dragHwnd && active && IsWindow(active)) {
+        auto dit = g_wins.find(active);
+        if (dit != g_wins.end()) dit->second.lastRect = getVisualRect(active);
+    }
+
     for (auto& [h, mw] : g_wins) {
-        if (IsWindow(h) && !mw.scratchpad && mw.workspace >= 1 && mw.workspace <= NUM_WORKSPACES) {
+        if (!IsWindow(h)) continue;
+        if (!mw.scratchpad && mw.workspace >= 1 && mw.workspace <= NUM_WORKSPACES) {
             occupied[mw.workspace] = true;
+        }
+        bool visibleOnCurrent = !mw.hiddenByWm && IsWindowVisible(h) && !IsIconic(h) &&
+                                (mw.workspace == g_activeWs || (mw.scratchpad && g_scratchpadVisible));
+        if (!visibleOnCurrent) continue;
+
+        if (refreshGeom && g_anims.find(h) == g_anims.end()) {
+            mw.lastRect = getVisualRect(h);
+        }
+        if (mw.scratchpad) hasVisibleScratch = true;
+
+        if (h != active && g_cfg.inactiveBorders) {
+            s_inactiveRects.push_back(mw.lastRect);
         }
     }
 
-    std::optional<RECT> borderRect;
-    bool snapBorder = false;
-    bool moveHighlight = false;
+    in.inactiveRects = &s_inactiveRects;
+    in.scratchpadVisible = g_scratchpadVisible && hasVisibleScratch;
 
-    HWND active = g_dragHwnd ? g_dragHwnd : g_focusedHwnd;
     if (active && IsWindow(active) && IsWindowVisible(active) && !IsIconic(active) &&
-        !isFullscreenWindow(active)) {
+        !g_activeIsFullscreen) {
         auto it = g_wins.find(active);
         bool onCurrent = (it != g_wins.end() &&
                           !it->second.hiddenByWm &&
                           (it->second.workspace == g_activeWs ||
                            (it->second.scratchpad && g_scratchpadVisible)));
         if (onCurrent) {
-            borderRect = getVisualRect(active);
-            snapBorder = (active == g_dragHwnd) || (g_anims.find(active) != g_anims.end());
-            moveHighlight = (active == g_dragHwnd && !g_dragIsResize) ||
-                            (g_anims.count(active) && g_anims[active].moveTranslucent);
+            in.targetBorder = it->second.lastRect;
+            in.snapBorder = (active == g_dragHwnd) || (g_anims.find(active) != g_anims.end());
+            in.isMovingHighlight = (active == g_dragHwnd && !g_dragIsResize) ||
+                                   (g_anims.count(active) && g_anims[active].moveTranslucent);
+            if (it->second.scratchpad) in.accentKind = BorderAccentKind::Scratchpad;
+            else if (it->second.floating) in.accentKind = BorderAccentKind::Floating;
+            else in.accentKind = BorderAccentKind::Tiled;
+
+            // Live drag-to-swap drop-zone preview over target tile
+            if (g_cfg.dropPreview && active == g_dragHwnd && !g_dragIsResize &&
+                !it->second.floating && !it->second.scratchpad && it->second.workspace == g_activeWs) {
+                POINT pt{};
+                GetCursorPos(&pt);
+                for (HWND other : g_wsOrder[g_activeWs]) {
+                    if (other == active || !IsWindow(other)) continue;
+                    auto oit = g_wins.find(other);
+                    if (oit == g_wins.end() || oit->second.hiddenByWm) continue;
+                    if (PtInRect(&oit->second.lastRect, pt)) {
+                        in.dropPreview = oit->second.lastRect;
+                        break;
+                    }
+                }
+            }
         }
     }
 
-    g_overlayNeedsFrames = g_overlay.render(g_cfg, g_cfgVersion, borderRect, snapBorder,
-                                            moveHighlight, g_activeWs, occupied);
+    // Read focused window title only while workspace pill HUD is showing
+    if (g_cfg.wsHud && ((nowSeconds() - g_overlay.hud.lastTriggerTime) < 1.55) &&
+        active && IsWindow(active)) {
+        wchar_t tbuf[256]{};
+        int tlen = GetWindowTextW(active, tbuf, 256);
+        if (tlen > 0) in.activeTitle.assign(tbuf, static_cast<size_t>(tlen));
+    }
+
+    g_overlayNeedsFrames = g_overlay.render(g_cfg, g_cfgVersion, in);
 }
 
 // ============================================================================

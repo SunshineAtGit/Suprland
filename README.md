@@ -46,7 +46,7 @@
 | Capability | What **sꓵprland** Brings to Windows |
 | :--- | :--- |
 | **Dwindle BSP Tiling** | Automatic recursive window splits with configurable inner/outer gaps and bar margins. |
-| **GPU-Composited Borders** | Rotating 2- or 3-color gradient borders with multi-layer bloom glow, specular shimmer, focus pulse ripples, and workspace switcher pill HUD rendered via **Direct3D 11**, **Direct2D 1.1**, and **DirectComposition**, synced to VBlank (with WARP fallback & device-lost recovery). |
+| **GPU-Composited Borders & Eyecandy** | Single-pass **D3D11 HLSL SDF** border with seamless conic perimeter-chasing gradients, true Gaussian/exponential outer bloom, glass inner rim, motion comet trails, open/close bursts, drag drop-zone previews, split-ratio glowing divider HUD, spotlight/scratchpad dim veils, subtle inactive borders, Win11 DWM border tinting, and a DirectWrite workspace switcher pill HUD (with D2D/WARP fallback & device-lost recovery). |
 | **Hyprland Workspace Slides** | 9 workspaces with crash-recoverable window hiding (`SW_HIDE` + `hidden_windows.txt`) and 4 transition styles: `slide`, `slidefade`, `slidevert`, and `fade` with custom cubic-Bezier curves. |
 | **Zero-Reflow Performance** | Position-only `SWP_NOSIZE` gliding, cached D2D brushes, dynamic WinEvent hooking, off-thread spawning, and idle sleep when animations/rotation/shimmer are off. |
 | **Window Rules & Scratchpads** | Match windows by `proc:`, `class:`, or `title:` (regex supported) to auto-float, resize, route to a workspace, or send to the scratchpad overlay. |
@@ -200,7 +200,7 @@ Open **x64 Native Tools Command Prompt for VS** inside the repository root and r
 
 ```cmd
 :: 1. Build sꓵprland WM (statically linked with /MT)
-cl /nologo /W4 /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\main.cpp /Fe:suprland.exe user32.lib gdi32.lib dwmapi.lib d3d11.lib dxgi.lib d2d1.lib dcomp.lib shell32.lib ws2_32.lib bcrypt.lib advapi32.lib
+cl /nologo /W4 /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\main.cpp /Fe:suprland.exe user32.lib gdi32.lib dwmapi.lib d3d11.lib d3dcompiler.lib dxgi.lib d2d1.lib dwrite.lib dcomp.lib shell32.lib ws2_32.lib bcrypt.lib advapi32.lib
 
 :: 2. Build suprctl CLI
 cl /nologo /W4 /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX src\suprctl.cpp /Fe:suprctl.exe ws2_32.lib bcrypt.lib

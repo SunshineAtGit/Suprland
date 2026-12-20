@@ -30,8 +30,10 @@ target_link_libraries(suprland PRIVATE
     gdi32
     dwmapi
     d3d11
+    d3dcompiler
     dxgi
     d2d1
+    dwrite
     dcomp
     shell32
     ws2_32
