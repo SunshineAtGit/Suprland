@@ -1,29 +1,31 @@
 <div align="center">
 
-<!-- Uncomment once you add your logo to assets/logo.png -->
-<!-- <img src="assets/logo.png" alt="sꓵprland logo" width="128" /> -->
-
-# sꓵprland.
+<img src="assets/banner.png" alt="sꓵprland logo" width="460" />
 
 **A modern, Hyprland-inspired tiling window manager for Windows — built for speed, simplicity, and visual polish.**
 
-*Trade manual window dragging for fluid keyboard-driven workflows, GPU-composited borders, and smooth workspace animations without leaving Windows.*
+*Trade manual window dragging for fluid keyboard-driven workflows, single-pass HLSL shader borders, and smooth workspace animations without leaving Windows.*
 
 <p>
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/C%2B%2B-20-7C3AED?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++20" />
-  <img src="https://img.shields.io/badge/Renderer-D3D11%20%2B%20DirectComposition-D946EF?style=for-the-badge" alt="D3D11 + DirectComposition" />
-  <a href="https://github.com/SunshineAtGit/suprland/releases/latest">
-    <img src="https://img.shields.io/github/v/release/SunshineAtGit/suprland?style=for-the-badge&color=FF7E5F&label=Release" alt="Latest Release" />
+  <img src="https://img.shields.io/badge/Renderer-D3D11%20HLSL%20%2B%20DComp-D946EF?style=for-the-badge" alt="D3D11 HLSL + DirectComposition" />
+  <a href="https://github.com/SunshineAtGit/Suprland/releases/latest">
+    <img src="https://img.shields.io/github/v/release/SunshineAtGit/Suprland?style=for-the-badge&color=FF7E5F&label=Release" alt="Latest Release" />
   </a>
   <a href="https://discord.gg/8M2EdkvbPY">
     <img src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" />
   </a>
+  <a href="https://instagram.com/supr.land">
+    <img src="https://img.shields.io/badge/Instagram-%40supr.land-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram @supr.land" />
+  </a>
 </p>
 
 <p>
-  <a href="#-installation">Install</a> •
+  <a href="#-why-sꓵprland">Why sꓵprland</a> •
   <a href="#-features">Features</a> •
+  <a href="#-installation">Install</a> •
+  <a href="#-themes">Themes</a> •
   <a href="#%EF%B8%8F-default-keybinds">Keybinds</a> •
   <a href="#-configuration">Configuration</a> •
   <a href="#-suprctl-cli">suprctl CLI</a> •
@@ -34,12 +36,26 @@
 
 ---
 
-<!-- Drop a screenshot or GIF of your desktop into assets/preview.png and uncomment below -->
+<!-- Drop a 10–15s GIF or screenshot of your desktop into assets/preview.gif and uncomment below -->
 <!--
 <div align="center">
-  <img src="assets/preview.png" alt="sꓵprland Desktop Showcase" width="90%" />
+  <img src="assets/preview.gif" alt="sꓵprland Desktop Showcase" width="90%" />
 </div>
 -->
+
+## ⚡ Why sꓵprland?
+
+| | **sꓵprland** | **GlazeWM** | **Komorebi** |
+| :--- | :--- | :--- | :--- |
+| **Stack** | Single-file C++20 (Win32) | Rust | Rust |
+| **Installer Size** | **~1.1 MB** (zero runtime deps) | Larger installer | Larger + config tooling |
+| **Active Borders** | **Single-pass HLSL SDF** conic chase + Gaussian bloom + inner rim | Solid / native frame | Separate border helper |
+| **Built-In Micro-FX** | Trails, open/close bursts, drop-zone preview, split-ratio HUD, dim veil | Minimal | Minimal |
+| **Workspace Pill HUD** | Built-in frosted DirectWrite OSD with window titles | Via Zebar | Via YASB / bar |
+| **Zebar Integration** | Built-in WebSocket IPC (`ws://127.0.0.1:6123`) | Native | Supported |
+| **Config Format** | Simple Hyprland-style `suprland.conf` (`Alt+R` live reload) | YAML | JSON / YAML |
+
+---
 
 ## ✨ Features
 
@@ -64,8 +80,8 @@
 3. Open a new terminal and run `suprctl status` to verify everything is connected.
 
 > [!NOTE]
-> **No Visual Studio or VC++ Redistributable required** — all release binaries are statically linked.
-> Because `Suprland-Setup.exe` is an unsigned indie build, Windows SmartScreen may show a prompt on first launch; click **More info → Run anyway**.
+> **No Visual Studio or VC++ Redistributable required** — all release binaries are statically linked and built publicly via GitHub Actions CI.
+> Because `Suprland-Setup.exe` is an unsigned indie build that registers a `WH_KEYBOARD_LL` hotkey hook, Windows SmartScreen may show a prompt on first launch; click **More info → Run anyway**. See [SECURITY.md](SECURITY.md) for details.
 
 ### Option 2: Autostart & Silent Flags
 
@@ -101,7 +117,24 @@ suprland.exe --recover             # Restore any windows left hidden after a cra
 
 ---
 
-## 🎨 Configuration
+## 🎨 Themes
+
+Pick a built-in preset in `suprland.conf` (and press **`Alt + R`** to reload live):
+
+```ini
+theme = peach-neon     # Default — matches the sꓵprland logo
+theme = catppuccin     # Pastel mocha
+theme = tokyo          # Tokyo Night
+theme = cyberpunk      # Teal / pink / neon yellow
+theme = nord           # Cool arctic tones
+theme = mono           # Minimal monochrome
+```
+
+Any explicit `col_active_*`, `col_float_*`, `col_scratchpad_*`, or `col_inactive` lines placed **below** `theme = ...` override the preset.
+
+---
+
+## ⚙️ Configuration
 
 Edit **`suprland.conf`** (located in `%LOCALAPPDATA%\Suprland\suprland.conf` or next to `suprland.exe`) and press **`Alt + R`** (or run `suprctl reload`) to apply changes live:
 
@@ -117,23 +150,37 @@ bar_top = 0
 bar_bottom = 0
 
 # GPU Active Border & Eyecandy
+theme = peach-neon           # peach-neon | catppuccin | tokyo | cyberpunk | nord | mono
+border_style = conic         # conic (HLSL SDF perimeter chase) | linear
 border_size = 3.0
 border_radius = 11.0
-col_active_1 = FF7E5F        # Peach
+col_active_1 = FF7E5F        # Peach (overrides theme preset if set below it)
 col_active_2 = D946EF        # Magenta
 col_active_3 = 7C3AED        # Violet (set to "none" for 2-color gradient)
-gradient_speed = 1.6         # Set to 0 with border_shimmer = 0 for static idle sleep
+gradient_speed = 1.6         # Set to 0 with border_shimmer = 0 and glow_breathe = 0 for idle sleep
 
 glow_size = 18.0
 glow_intensity = 0.55
+glow_breathe = 1
+inner_rim = 0.22
 border_glide_ms = 170
 border_shimmer = 1
+border_trail = 1
+inactive_borders = 1
+border_inactive_size = 1.25
+col_inactive = 5B6478
+dim_inactive = 0.08
+dim_scratchpad = 0.38
+window_burst = 1
+drop_preview = 1
+split_hud = 1
 focus_pulse = 1
 ws_hud = 1
 ws_sweep = 1
 
 # Windows 11 DWM Visuals
 dwm_round_corners = 2        # 0=default, 1=square, 2=round, 3=round-small
+dwm_border_sync = 1          # Tint Win11 native DWM frame border
 dwm_backdrop = none          # none | mica | acrylic | tabbed
 
 # Opacity & Translucent Move
@@ -224,10 +271,12 @@ cl /nologo /W4 /std:c++20 /EHsc /O2 /MT /utf-8 /DUNICODE /D_UNICODE /DWIN32_LEAN
 
 <div align="center">
 
+<img src="assets/logo.png" alt="sꓵprland icon" width="56" />
+
 ### 💬 Community & Feedback
 
 Got a sick desktop rice, a feature idea, or a bug to report?
 
-[**Join the Discord**](https://discord.gg/8M2EdkvbPY) • [**Open an Issue**](https://github.com/SunshineAtGit/suprland/issues) • [**Download Latest Release**](https://github.com/SunshineAtGit/suprland/releases/latest)
+[**Join the Discord**](https://discord.gg/8M2EdkvbPY) • [**Instagram @supr.land**](https://instagram.com/supr.land) • [**Open an Issue**](https://github.com/SunshineAtGit/Suprland/issues) • [**Download Latest Release**](https://github.com/SunshineAtGit/Suprland/releases/latest)
 
 </div>
