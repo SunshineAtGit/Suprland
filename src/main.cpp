@@ -2393,10 +2393,28 @@ static int recoverOrphanedWindows() {
     return recovered;
 }
 
+static void hideTooltipsForPid(DWORD targetPid) {
+    if (!targetPid) return;
+    EnumWindows([](HWND h, LPARAM lp) -> BOOL {
+        DWORD pid = 0;
+        GetWindowThreadProcessId(h, &pid);
+        if (pid == static_cast<DWORD>(lp) && IsWindowVisible(h)) {
+            std::string cls = getWindowClassUtf8(h);
+            if (cls == "MicrosoftWindowsTooltip" || cls == "tooltips_class32") {
+                ShowWindow(h, SW_HIDE);
+            }
+        }
+        return TRUE;
+    }, static_cast<LPARAM>(targetPid));
+}
+
 static void hideWindowForWs(HWND hwnd) {
     if (!hwnd || !IsWindow(hwnd)) return;
     auto it = g_wins.find(hwnd);
     if (it != g_wins.end()) it->second.hiddenByWm = true;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    hideTooltipsForPid(pid);
     ShowWindow(hwnd, SW_HIDE);
     persistHiddenWindows();
 }
@@ -2455,6 +2473,7 @@ static bool shouldManageWindow(HWND hwnd) {
         cls == "Shell_SecondaryTrayWnd" || cls == "Windows.UI.Core.CoreWindow" ||
         cls == "ApplicationFrameTitleBarWindow" || cls == "NotifyIconOverflowWindow" ||
         cls == "TopLevelWindowForOverflowXamlIsland" || cls == "ForegroundStaging" ||
+        cls == "MicrosoftWindowsTooltip" || cls == "tooltips_class32" ||
         cls == "SuprlandGpuOverlayClass" || cls == "SuprlandMsgClass") {
         return false;
     }

@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup MSVC x64 Developer Environment
         uses: ilammy/msvc-dev-cmd@v1
@@ -36,9 +38,44 @@ jobs:
           name: Suprland-Setup
           path: Suprland-Setup.exe
 
+      - name: Prepare Release Notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $prevTag = (git tag --sort=-v:refname | Where-Object { $_ -ne $tag -and $_ -match '^v' } | Select-Object -First 1)
+          $hash = (Get-FileHash -Path "Suprland-Setup.exe" -Algorithm SHA256).Hash
+          $notes = ""
+          if (Test-Path "RELEASE_NOTES.md") {
+            $notes = (Get-Content -Path "RELEASE_NOTES.md" -Raw -Encoding UTF8).Trim()
+          }
+          if (-not $notes) {
+            $notes = "### What's New`n- See the full changelog below for details."
+          }
+          $changelog = if ($prevTag) {
+            "**Full Changelog:** https://github.com/$($env:GITHUB_REPOSITORY)/compare/$prevTag...$tag"
+          } else {
+            "**Release:** https://github.com/$($env:GITHUB_REPOSITORY)/releases/tag/$tag"
+          }
+          $body = @"
+          $notes
+
+          ### Quick Install
+          1. Download and run **``Suprland-Setup.exe``** below (statically linked — no MSVC runtime required).
+          2. Installs to ``%LOCALAPPDATA%\Suprland``, adds ``suprctl`` to your User ``PATH``, and creates Start Menu shortcuts.
+          3. If Windows SmartScreen warns about an unrecognized app (unsigned binary), click **More info → Run anyway**.
+
+          **SHA-256:** ``$hash``
+
+          $changelog
+          "@
+          Set-Content -Path "release_body.md" -Value $body -Encoding UTF8
+
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: "sꓵprland ${{ github.ref_name }}"
+          body_path: release_body.md
           files: Suprland-Setup.exe
-          generate_release_notes: true
+          generate_release_notes: false
