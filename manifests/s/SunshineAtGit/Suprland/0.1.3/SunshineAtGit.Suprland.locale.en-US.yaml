@@ -1,0 +1,24 @@
+# Created using wingetcreate 1.28.1.0
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+
+PackageIdentifier: SunshineAtGit.Suprland
+PackageVersion: 0.1.3
+PackageLocale: en-US
+Publisher: SunshineAtGit
+PublisherUrl: https://github.com/SunshineAtGit/Suprland
+PublisherSupportUrl: https://github.com/SunshineAtGit/Suprland/issues
+Author: SunshineAtGit
+PackageName: Suprland
+PackageUrl: https://github.com/SunshineAtGit/Suprland
+License: GPL-3.0
+LicenseUrl: https://github.com/SunshineAtGit/Suprland/blob/main/LICENSE
+ShortDescription: Hyprland-inspired tiling window manager for Windows with GPU-composited borders and workspace animations
+Tags:
+- tiling
+- window-manager
+- hyprland
+- wm
+ReleaseNotes: Added single-pass D3D11 HLSL SDF conic border and Gaussian bloom shader, glass inner rim, motion comet trails, open/close wireframe bursts, drag-to-swap drop-zone previews, split-ratio glowing divider HUD, spotlight and scratchpad dim veils, subtle inactive borders, Win11 DWM border tinting, DirectWrite workspace pill HUD with window titles, built-in theme presets, 1-frame DXGI latency, and cached geometry/DWM padding optimizations.
+ReleaseNotesUrl: https://github.com/SunshineAtGit/Suprland/releases/tag/v0.1.3
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0
