@@ -69,10 +69,10 @@
   --radius-md: 14px;
   --radius-sm: 8px;
 
-  /* Typography — strict 5-size scale (no rogue sizes anywhere) */
-  --font-display: "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  /* Native Windows-first typography (zero cliché webfonts, instant load) */
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Cascadia Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
 
   --fs-xs: 0.75rem;                       /* 12px: pills, badges, meta, code, chrome */
   --fs-sm: 0.875rem;                      /* 14px: buttons, nav, tables, secondary prose */
@@ -235,21 +235,6 @@ kbd {
     rgba(244, 239, 235, 0.008) 84%,
     rgba(244, 239, 235, 0) 100%
   );
-}
-
-.eyebrow-idx {
-  display: inline-block;
-  margin-right: 0.55rem;
-  padding: 0.14rem 0.46rem;
-  border-radius: 5px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  font-variant-numeric: slashed-zero tabular-nums;
-  font-feature-settings: "zero" 1, "tnum" 1;
-  background: color-mix(in srgb, var(--c1) 14%, rgba(244, 239, 235, 0.04));
-  border: 1px solid color-mix(in srgb, var(--c1) 36%, rgba(244, 239, 235, 0.08));
-  color: var(--c1);
-  letter-spacing: 0.06em;
 }
 
 /* ==========================================================================
@@ -528,21 +513,13 @@ kbd {
   border-color: rgba(244, 239, 235, 0.24);
 }
 
-.gradient-text {
-  background: var(--grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-xs);
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: normal;
   color: var(--c1);
   margin-bottom: 0.75rem;
 }
@@ -581,7 +558,7 @@ kbd {
 .pill-status {
   padding: 0.16rem 0.52rem;
   border-radius: 999px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
@@ -592,16 +569,12 @@ kbd {
 }
 
 .pill-version {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
   font-variant-numeric: slashed-zero tabular-nums;
   font-feature-settings: "zero" 1, "tnum" 1;
-}
-
-.pill-sep {
-  color: var(--dim);
 }
 
 .pill-muted {
@@ -645,15 +618,11 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.4rem 0.75rem;
+  gap: 0.45rem 1.25rem;
   margin-top: 1.15rem;
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--dim);
-}
-
-.hero-meta .dot {
-  opacity: 0.65;
 }
 
 /* Showcase frame: Hyprland-style scroll/focus expand + compositor conic border */
@@ -852,9 +821,9 @@ kbd {
 }
 
 .compare-badge strong {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: normal;
 }
 
 .compare-badge-before {
@@ -1012,7 +981,7 @@ kbd {
 
 .quote-attr {
   margin: 0.9rem 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--dim);
@@ -1138,7 +1107,7 @@ kbd {
 }
 
 .bento-tags span {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-xs);
   font-weight: 500;
   font-variant-numeric: slashed-zero tabular-nums;
@@ -1642,9 +1611,9 @@ kbd {
 }
 
 .mock-hud-title {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-xs);
-  font-weight: 500;
+  font-weight: 600;
   padding: 0.18rem 0.68rem;
   border-radius: 999px;
   background: rgba(16, 14, 13, 0.9);
@@ -1716,8 +1685,8 @@ kbd {
   border: 1px solid var(--border-strong);
   background: rgba(244, 239, 235, 0.045);
   font-size: var(--fs-xs);
-  font-weight: 500;
-  font-family: var(--font-mono);
+  font-weight: 600;
+  font-family: var(--font-sans);
   color: var(--muted);
   transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }
@@ -1864,11 +1833,10 @@ kbd {
 }
 
 .card-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-xs);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: normal;
   color: var(--c1);
   margin-bottom: 0.85rem;
 }
@@ -1954,8 +1922,7 @@ kbd {
   font-family: var(--font-display);
   font-size: var(--fs-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: normal;
   color: var(--muted);
   background: rgba(244, 239, 235, 0.025);
 }
@@ -2049,7 +2016,7 @@ kbd {
 }
 
 .artifact-tag {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
@@ -2085,7 +2052,7 @@ kbd {
 }
 
 .sha-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-weight: 600;
   color: var(--dim);
 }
@@ -2116,7 +2083,7 @@ kbd {
   vertical-align: middle;
   padding: 0.18rem 0.58rem;
   border-radius: 999px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
@@ -2152,7 +2119,7 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--fs-xs);
   font-weight: 500;
 }
@@ -2273,7 +2240,6 @@ kbd {
     margin-right: 0;
   }
 
-  .pill-sep,
   .pill-muted {
     display: none;
   }

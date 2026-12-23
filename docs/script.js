@@ -1,6 +1,6 @@
 /* ==========================================================================
-   sꓵprland Landing Page — Interactive Before/After, Theme Lab, CLI & FX
-   Compositor-only transforms · Palette-matched status colors · Accessible UI
+   sꓵprland Landing Page: Interactive Before/After, Theme Lab, CLI & FX
+   Compositor-only transforms, palette-matched status colors, accessible UI
    ========================================================================== */
 
 (() => {
@@ -121,7 +121,7 @@ suprctl togglefloating
 suprctl movetospecial
 suprctl togglespecial
 suprctl reload`,
-    sha256: `<span class="hl-com"># PowerShell — verify v0.1.3 installer integrity</span>
+    sha256: `<span class="hl-com"># PowerShell: verify v0.1.3 installer integrity</span>
 Get-FileHash .\\Suprland-Setup.exe -Algorithm SHA256
 
 <span class="hl-com"># Expected SHA-256 (GitHub Actions CI build):</span>
@@ -296,7 +296,7 @@ build.bat
   function renderThemeCode(t) {
     const strip = (h) => h.replace("#", "");
     return [
-      `<span class="hl-com"># suprland.conf — ${t.label}</span>`,
+      `<span class="hl-com"># suprland.conf (${t.label})</span>`,
       `<span class="code-line-active"><span class="hl-key">${t.presetLine}</span></span>`,
       `<span class="hl-key">border_style</span> = <span class="hl-val">conic</span>`,
       `<span class="hl-key">border_size</span> = <span class="hl-val">3.0</span>`,
@@ -384,8 +384,8 @@ build.bat
   function updateHudTitle(tile, ws) {
     if (!mockHudTitle) return;
     mockHudTitle.textContent = tile
-      ? `Active · ${tile.dataset.title || "Desktop"}`
-      : `Empty · Workspace ${ws}`;
+      ? `Active: ${tile.dataset.title || "Desktop"}`
+      : `Empty: Workspace ${ws}`;
   }
 
   function focusTileEl(tile, immediate = false) {
