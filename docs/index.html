@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en" data-theme="peach-neon">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>sꓵprland — Smooth, Shader-Lit Tiling for Windows</title>
+    <meta
+      name="description"
+      content="A Hyprland-inspired C++20 tiling window manager for Windows 10/11 featuring single-pass HLSL conic borders, Gaussian neon bloom, workspace slide animations, and a 1.1 MB zero-dependency installer."
+    />
+    <meta name="author" content="SunshineAtGit" />
+    <meta name="robots" content="index, follow" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0909" />
+    <link rel="canonical" href="https://sunshineatgit.github.io/Suprland/" />
+
+    <!-- Open Graph / Social Preview -->
+    <meta property="og:site_name" content="sꓵprland" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://sunshineatgit.github.io/Suprland/" />
+    <meta property="og:title" content="sꓵprland — Smooth, Shader-Lit Tiling for Windows" />
+    <meta
+      property="og:description"
+      content="Trade messy overlapping windows for Dwindle BSP tiling, single-pass HLSL conic borders, and fluid workspace transitions. Built in C++20 for Windows 10/11."
+    />
+    <meta property="og:image" content="https://sunshineatgit.github.io/Suprland/assets/og-preview.jpg" />
+    <meta property="og:image:secure_url" content="https://sunshineatgit.github.io/Suprland/assets/og-preview.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Side-by-side comparison of overlapping default Windows windows versus sꓵprland Dwindle BSP tiling with Peach Neon shader borders."
+    />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="sꓵprland — Smooth, Shader-Lit Tiling for Windows" />
+    <meta
+      name="twitter:description"
+      content="Hyprland-inspired C++20 tiling WM for Windows 10/11. 1.1 MB static installer, single-pass HLSL conic borders, zero runtime dependencies."
+    />
+    <meta name="twitter:image" content="https://sunshineatgit.github.io/Suprland/assets/og-preview.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Before and after comparison showing sꓵprland tiling Windows 11 with glowing conic borders."
+    />
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" href="./assets/logo.png" />
+    <link rel="apple-touch-icon" href="./assets/logo.png" />
+
+    <!-- Structured data for search engines -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "sꓵprland",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "DesktopEnhancementApplication",
+        "softwareVersion": "0.1.3",
+        "fileSize": "1.1MB",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "url": "https://sunshineatgit.github.io/Suprland/",
+        "downloadUrl": "https://github.com/SunshineAtGit/Suprland/releases/download/v0.1.3/Suprland-Setup.exe",
+        "image": "https://sunshineatgit.github.io/Suprland/assets/og-preview.jpg",
+        "description": "Hyprland-inspired C++20 Dwindle BSP tiling window manager for Windows with single-pass HLSL SDF conic borders, workspace animations, and zero runtime dependencies.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+
+    <!-- Preload hero comparison images so both appear together without flashing -->
+    <link rel="preload" as="image" href="./assets/after.jpg" />
+    <link rel="preload" as="image" href="./assets/before.jpg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Compositor-only scroll progress indicator -->
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+    <!-- Ambient atmospheric backdrop (pure eased radial gradients, zero blur filters) -->
+    <div class="bg-layer" aria-hidden="true">
+      <div class="bg-mesh bg-mesh-1"></div>
+      <div class="bg-mesh bg-mesh-2"></div>
+      <div class="bg-grid"></div>
+      <div class="bg-noise"></div>
+    </div>
+
+    <!-- Floating frosted navbar aligned to page container rail -->
+    <header class="nav-wrap">
+      <nav class="nav" aria-label="Primary navigation">
+        <a class="nav-brand" href="#top">
+          <img src="./assets/logo.png" alt="" width="28" height="28" decoding="sync" />
+          <span>sꓵprland<span class="brand-dot">.</span></span>
+        </a>
+
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#themes">Themes</a>
+          <a href="#controls">Controls</a>
+          <a href="#compare">Compare</a>
+        </div>
+
+        <div class="nav-actions">
+          <a
+            class="icon-link"
+            href="https://github.com/SunshineAtGit/Suprland"
+            target="_blank"
+            rel="noopener"
+            aria-label="GitHub"
+            title="GitHub"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 .5a12 12 0 0 0-3.79 23.4c.6.11.82-.26.82-.58v-2.02c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49.99.1-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"
+              />
+            </svg>
+          </a>
+          <a
+            class="icon-link"
+            href="https://discord.gg/8M2EdkvbPY"
+            target="_blank"
+            rel="noopener"
+            aria-label="Discord"
+            title="Discord"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M20.32 4.37a19.8 19.8 0 0 0-4.93-1.51.07.07 0 0 0-.08.04c-.21.38-.45.87-.62 1.25a18.27 18.27 0 0 0-5.49 0 12.64 12.64 0 0 0-.62-1.25.08.08 0 0 0-.08-.04A19.74 19.74 0 0 0 3.57 4.37a.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.05 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.22-2a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1-.01-.12c.13-.09.25-.19.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01c.12.1.24.2.37.29a.08.08 0 0 1 0 .13c-.6.35-1.22.65-1.87.9a.08.08 0 0 0-.04.1c.36.7.77 1.37 1.22 2a.08.08 0 0 0 .08.03 19.84 19.84 0 0 0 6-3.03.08.08 0 0 0 .03-.05c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z"
+              />
+            </svg>
+          </a>
+          <a
+            class="icon-link icon-link-ig"
+            href="https://instagram.com/supr.land"
+            target="_blank"
+            rel="noopener"
+            aria-label="Instagram @supr.land"
+            title="Instagram @supr.land"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+              <circle cx="12" cy="12" r="4.2" />
+              <circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
+          <a
+            class="btn btn-sm btn-primary"
+            href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.1.3/Suprland-Setup.exe"
+          >
+            Download
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- HERO WITH BEFORE / AFTER COMPARISON -->
+      <section class="hero container">
+        <a class="hero-pill" href="https://github.com/SunshineAtGit/Suprland/releases/tag/v0.1.3" target="_blank" rel="noopener">
+          <span class="pill-status">Latest</span>
+          <span class="pill-version">v0.1.3</span>
+          <span class="pill-sep" aria-hidden="true">·</span>
+          <span class="pill-muted">HLSL SDF conic borders &amp; 1-frame latency</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </a>
+
+        <h1 class="hero-title">
+          Tame Windows.<br />
+          <span class="gradient-text">The Hyprland Way.</span>
+        </h1>
+
+        <p class="hero-sub">
+          Trade overlapping chaos for fluid Dwindle BSP tiling, single-pass HLSL shader borders,
+          and smooth workspace animations — packed into a <strong>1.1 MB</strong> C++20 binary with zero runtime dependencies.
+        </p>
+
+        <div class="hero-ctas">
+          <a
+            class="btn btn-lg btn-glow"
+            href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.1.3/Suprland-Setup.exe"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
+            </svg>
+            Download for Windows
+          </a>
+          <a class="btn btn-lg btn-ghost" href="https://github.com/SunshineAtGit/Suprland" target="_blank" rel="noopener">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            Star on GitHub
+          </a>
+        </div>
+
+        <p class="hero-meta">
+          <span>Windows 10 / 11 x64</span>
+          <span class="dot" aria-hidden="true">•</span>
+          <span>Static /MT Build</span>
+          <span class="dot" aria-hidden="true">•</span>
+          <span>GPL-3.0 Open Source</span>
+          <span class="dot" aria-hidden="true">•</span>
+          <span>No Admin Prompt</span>
+        </p>
+
+        <!-- INTERACTIVE BEFORE / AFTER SHOWCASE -->
+        <div class="showcase-shell">
+          <div class="showcase-ambient" aria-hidden="true"></div>
+          <div class="showcase-border">
+            <div class="showcase-ring-spin" aria-hidden="true"></div>
+            <div
+              class="compare"
+              id="heroCompare"
+              style="--pos: 50%;"
+              tabindex="0"
+              role="slider"
+              aria-label="Before and after comparison between default Windows and sꓵprland tiling"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="50"
+            >
+              <!-- Base layer: AFTER (sꓵprland) -->
+              <img
+                class="compare-img compare-after"
+                src="./assets/after.jpg"
+                alt="Windows 11 organized with sꓵprland Dwindle BSP tiling and glowing conic shader border"
+                width="1919"
+                height="1079"
+                decoding="sync"
+                fetchpriority="high"
+                draggable="false"
+              />
+
+              <!-- Clipped overlay layer: BEFORE (Default Windows) -->
+              <div class="compare-before-wrap" aria-hidden="true">
+                <img
+                  class="compare-img compare-before"
+                  src="./assets/before.jpg"
+                  alt="Default Windows 11 with overlapping Chrome, Word, and PowerPoint windows"
+                  width="1919"
+                  height="1079"
+                  decoding="sync"
+                  fetchpriority="high"
+                  draggable="false"
+                />
+              </div>
+
+              <!-- Corner labels -->
+              <div class="compare-badge compare-badge-before" id="badgeBefore">
+                <span class="badge-pip pip-muted" aria-hidden="true"></span>
+                <span><strong>BEFORE</strong> · Default Windows</span>
+              </div>
+              <div class="compare-badge compare-badge-after" id="badgeAfter">
+                <span class="badge-pip pip-accent" aria-hidden="true"></span>
+                <span><strong>AFTER</strong> · sꓵprland Dwindle</span>
+              </div>
+
+              <!-- Divider + draggable handle -->
+              <div class="compare-divider" aria-hidden="true">
+                <div class="compare-line"></div>
+                <div class="compare-handle">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m9 7-5 5 5 5M15 7l5 5-5 5" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick snap controls locked flush with frame edges -->
+          <div class="compare-toolbar">
+            <span class="toolbar-hint">Drag slider or use <kbd>←</kbd> <kbd>→</kbd></span>
+            <div class="snap-group" role="group" aria-label="Quick comparison presets">
+              <button class="snap-btn" data-snap="92" type="button">Before</button>
+              <button class="snap-btn active" data-snap="50" type="button">50 / 50</button>
+              <button class="snap-btn" data-snap="8" type="button">After</button>
+            </div>
+            <span class="toolbar-theme-label"><strong>Custom theme</strong> · 6 built-in presets</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATS STRIP -->
+      <section class="stats container reveal" aria-label="Key technical specs">
+        <div class="stat">
+          <span class="stat-val gradient-text">1.1 MB</span>
+          <span class="stat-lbl">Self-contained installer</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val">0</span>
+          <span class="stat-lbl">Runtime dependencies</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val">1 Pass</span>
+          <span class="stat-lbl">HLSL SDF shader border</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val">1 Frame</span>
+          <span class="stat-lbl">DXGI queue latency</span>
+        </div>
+        <div class="stat">
+          <span class="stat-val">9</span>
+          <span class="stat-lbl">Animated workspaces</span>
+        </div>
+      </section>
+
+      <!-- DESIGN PRINCIPLE PULL QUOTE (hanging quote marks) -->
+      <section class="quote-section container reveal" aria-label="Design philosophy">
+        <blockquote class="editorial-quote">
+          Windows doesn’t need another Electron shell — just fast Dwindle tiling, honest HLSL shaders, and a single megabyte on disk.
+        </blockquote>
+        <p class="quote-attr">sꓵprland design note · C++20 / Win32 / DirectComposition</p>
+      </section>
+
+      <!-- FEATURES BENTO GRID -->
+      <section id="features" class="section container">
+        <div class="section-divider" aria-hidden="true"></div>
+        <div class="section-head reveal">
+          <span class="eyebrow"><span class="eyebrow-idx">01</span>Engineered for Feel</span>
+          <h2>Pure Win32 speed.<br /><span class="gradient-text">Unmistakably Hyprland.</span></h2>
+          <p>
+            No Electron bloat, no runtime redistributables, no choppy GDI repainting.
+            Every border, blur halo, and transition runs directly on D3D11 and DirectComposition.
+          </p>
+        </div>
+
+        <div class="bento">
+          <article class="bento-card bento-wide reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="4" />
+                <path d="M12 7v10M7 12h10" opacity="0.45" />
+                <circle cx="12" cy="12" r="2.2" />
+              </svg>
+            </div>
+            <h3>Single-Pass HLSL SDF Shaders</h3>
+            <p>
+              Seamless conic perimeter-chasing gradients wrap around rounded corners with zero hard seam.
+              True Gaussian + exponential neon bloom, a crisp 1px glass inner rim, breathing glow,
+              spotlight dim cutout, and up to 8 inactive borders all render in <strong>one GPU draw call</strong>.
+            </p>
+            <div class="bento-tags">
+              <span>conic | linear</span>
+              <span>glow_breathe</span>
+              <span>inner_rim</span>
+              <span>D2D / WARP fallback</span>
+            </div>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 17 10 11l4 4 6-8" />
+                <path d="M16 7h4v4" />
+              </svg>
+            </div>
+            <h3>Hyprland Micro-FX</h3>
+            <p>
+              Motion comet trails follow focus glides and swaps. Open/close wireframe bursts,
+              drag-to-swap drop-zone previews, and a glowing split-ratio divider pill on <kbd>Alt+[</kbd> / <kbd>Alt+]</kbd>.
+            </p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="8" height="16" rx="2" />
+                <rect x="13" y="4" width="8" height="7" rx="2" />
+                <rect x="13" y="13" width="8" height="7" rx="2" />
+              </svg>
+            </div>
+            <h3>Dwindle BSP &amp; Workspaces</h3>
+            <p>
+              Automatic recursive tiling across 9 workspaces with <code>slide</code>, <code>slidefade</code>,
+              <code>slidevert</code>, and <code>fade</code> transitions driven by custom cubic-Bezier curves and zero-reflow <code>SWP_NOSIZE</code> gliding.
+            </p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="6" width="18" height="12" rx="6" />
+                <circle cx="9" cy="12" r="2.2" />
+                <circle cx="15" cy="12" r="1.2" opacity="0.5" />
+              </svg>
+            </div>
+            <h3>DirectWrite Pill HUD &amp; Rules</h3>
+            <p>
+              Crisp frosted workspace switcher OSD with <code>1–9</code> digits, populated indicators,
+              and live window titles. Match apps by regex with <code>proc:</code>, <code>class:</code>, or <code>title:</code> rules plus a dimmed scratchpad overlay.
+            </p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3 4 7v5c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V7l-8-4Z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </div>
+            <h3>Safe IPC &amp; Crash Recovery</h3>
+            <p>
+              RFC 6455 WebSocket server on <code>127.0.0.1:6123</code> protected by per-session <code>ipc.token</code>
+              auth and Origin checks — keeping <strong>Zebar</strong> and <code>suprctl</code> seamless.
+              Hidden windows persist to disk for automatic recovery or <code>--recover</code>.
+            </p>
+          </article>
+
+          <article class="bento-card bento-wide reveal">
+            <div class="bento-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m8 9-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12" />
+              </svg>
+            </div>
+            <h3>Single-File C++20. Zero Bloat.</h3>
+            <p>
+              The entire WM, compositor overlay, rule engine, and WebSocket server live inside one clean C++20 source file
+              linked statically with <code>/MT</code>. Cached D2D brushes, dynamic WinEvent hooking, and Win11 DWM border tinting keep it featherlight with zero VC++ redistributables required.
+            </p>
+            <div class="bento-tags">
+              <span>Zero Telemetry</span>
+              <span>Win11 DWM Border Sync</span>
+              <span>Device-Lost Recovery</span>
+              <span>DPI Aware V2</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE THEME LAB -->
+      <section id="themes" class="section container">
+        <div class="section-divider" aria-hidden="true"></div>
+        <div class="section-head reveal">
+          <span class="eyebrow"><span class="eyebrow-idx">02</span>Live Theme Lab</span>
+          <h2>One line.<br /><span class="gradient-text">Whole new desk.</span></h2>
+          <p>
+            Click any preset to restyle the entire site and test-drive a live 5-workspace tiling layout.
+            Paste the generated snippet into <code>suprland.conf</code> and press <kbd>Alt+R</kbd>.
+          </p>
+        </div>
+
+        <div class="theme-pills reveal" role="tablist" aria-label="Theme presets">
+          <button class="theme-pill active" data-theme-pick="peach-neon" role="tab" aria-selected="true" type="button">
+            <span class="swatch" style="background: linear-gradient(135deg, #ff7e5f, #d946ef, #7c3aed);" aria-hidden="true"></span>
+            Peach Neon
+          </button>
+          <button class="theme-pill" data-theme-pick="catppuccin" role="tab" aria-selected="false" type="button">
+            <span class="swatch" style="background: linear-gradient(135deg, #f5c2e7, #cba6f7, #89b4fa);" aria-hidden="true"></span>
+            Catppuccin
+          </button>
+          <button class="theme-pill" data-theme-pick="tokyo" role="tab" aria-selected="false" type="button">
+            <span class="swatch" style="background: linear-gradient(135deg, #7aa2f7, #bb9af7, #2ac3de);" aria-hidden="true"></span>
+            Tokyo Night
+          </button>
+          <button class="theme-pill" data-theme-pick="cyberpunk" role="tab" aria-selected="false" type="button">
+            <span class="swatch" style="background: linear-gradient(135deg, #00f5d4, #f15bb5, #fee440);" aria-hidden="true"></span>
+            Cyberpunk
+          </button>
+          <button class="theme-pill" data-theme-pick="nord" role="tab" aria-selected="false" type="button">
+            <span class="swatch" style="background: linear-gradient(135deg, #88c0d0, #81a1c1, #b48ead);" aria-hidden="true"></span>
+            Nord
+          </button>
+          <button class="theme-pill" data-theme-pick="mono" role="tab" aria-selected="false" type="button">
+            <span class="swatch" style="background: linear-gradient(135deg, #f4efeb, #afa59f, #d8cfc9);" aria-hidden="true"></span>
+            Mono
+          </button>
+        </div>
+
+        <div class="lab-grid reveal">
+          <!-- Interactive mini desktop simulator -->
+          <div class="mock-desktop-wrap">
+            <div class="mock-desktop" id="mockDesktop">
+              <div class="mock-backdrop-dim" id="mockDim"></div>
+              <div class="mock-sweep" id="mockSweep"></div>
+
+              <!-- Sliding active border ring -->
+              <div class="mock-active-ring" id="mockRing" aria-hidden="true">
+                <div class="mock-ring-spin"></div>
+              </div>
+
+              <!-- Workspace 1: 3-tile Dwindle dev setup -->
+              <div class="mock-ws-stage is-active" data-ws-stage="1">
+                <div class="mock-layout layout-3">
+                  <button class="mock-tile tile-main is-focused" data-title="wt.exe — suprctl" type="button">
+                    <div class="tile-chrome">
+                      <span class="tile-dot" aria-hidden="true"></span>
+                      <span class="mid-trunc" title="wt.exe — suprctl">
+                        <span class="mid-start">wt.exe —&nbsp;</span><span class="mid-end">suprctl</span>
+                      </span>
+                    </div>
+                    <div class="tile-body mono">
+                      <div><span class="tok-muted">$</span> suprctl status</div>
+                      <div class="tok-accent">{"active":1,"populated":[1,2,3]}</div>
+                      <div><span class="tok-muted">$</span> suprctl reload</div>
+                      <div class="tok-ok">{"ok":true}</div>
+                    </div>
+                  </button>
+
+                  <button class="mock-tile" data-title="editor — suprland.conf" type="button">
+                    <div class="tile-chrome">
+                      <span class="tile-dot" aria-hidden="true"></span>
+                      <span class="mid-trunc" title="editor — suprland.conf">
+                        <span class="mid-start">editor — supr</span><span class="mid-end">land.conf</span>
+                      </span>
+                    </div>
+                    <div class="tile-body mono">
+                      <div><span class="tok-key">border_style</span> = conic</div>
+                      <div><span class="tok-key">glow_size</span> = 18.0</div>
+                      <div><span class="tok-key">border_trail</span> = 1</div>
+                    </div>
+                  </button>
+
+                  <button class="mock-tile" data-title="browser — github.com" type="button">
+                    <div class="tile-chrome">
+                      <span class="tile-dot" aria-hidden="true"></span>
+                      <span class="mid-trunc" title="browser — github.com">
+                        <span class="mid-start">browser — gith</span><span class="mid-end">ub.com</span>
+                      </span>
+                    </div>
+                    <div class="tile-body">
+                      <div class="fake-bar w-70"></div>
+                      <div class="fake-bar w-50"></div>
+                      <div class="fake-bar w-85"></div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Workspace 2: 2-tile split -->
+              <div class="mock-ws-stage" data-ws-stage="2">
+                <div class="mock-layout layout-2">
+                  <button class="mock-tile" data-title="discord.exe — #show-your-rice" type="button">
+                    <div class="tile-chrome">
+                      <span class="tile-dot" aria-hidden="true"></span>
+                      <span class="mid-trunc" title="discord.exe — #show-your-rice">
+                        <span class="mid-start">discord.exe — #show-</span><span class="mid-end">your-rice</span>
+                      </span>
+                    </div>
+                    <div class="tile-body">
+                      <div class="fake-msg"><span class="fake-avatar"></span><div class="fake-bar w-70"></div></div>
+                      <div class="fake-msg"><span class="fake-avatar alt"></span><div class="fake-bar w-85"></div></div>
+                      <div class="fake-msg"><span class="fake-avatar"></span><div class="fake-bar w-50"></div></div>
+                      <div class="fake-msg"><span class="fake-avatar alt"></span><div class="fake-bar w-70"></div></div>
+                    </div>
+                  </button>
+
+                  <button class="mock-tile" data-title="obsidian — roadmap.md" type="button">
+                    <div class="tile-chrome">
+                      <span class="tile-dot" aria-hidden="true"></span>
+                      <span class="mid-trunc" title="obsidian — roadmap.md">
+                        <span class="mid-start">obsidian — road</span><span class="mid-end">map.md</span>
+                      </span>
+                    </div>
+                    <div class="tile-body mono">
+                      <div class="tok-key"># v0.2 ideas</div>
+                      <div><span class="tok-ok">[x]</span> HLSL SDF conic border</div>
+                      <div><span class="tok-ok">[x]</span> DirectWrite pill HUD</div>
+                      <div><span class="tok-muted">[ ]</span> Multi-monitor tiling</div>
+                      <div><span class="tok-muted">[ ]</span> Live DWM overview</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Workspace 3: Single focused code tile -->
+              <div class="mock-ws-stage" data-ws-stage="3">
+                <div class="mock-layout layout-1">
+                  <button class="mock-tile" data-title="code — src/main.cpp" type="button">
+                    <div class="tile-chrome">
+                      <span class="tile-dot" aria-hidden="true"></span>
+                      <span class="mid-trunc" title="code — src/main.cpp">
+                        <span class="mid-start">code — src/</span><span class="mid-end">main.cpp</span>
+                      </span>
+                    </div>
+                    <div class="tile-body mono">
+                      <div><span class="tok-com">// Single-pass HLSL rounded-box SDF</span></div>
+                      <div><span class="tok-key">float</span> sdRoundBox(<span class="tok-accent">float2</span> px, <span class="tok-accent">float4</span> r, <span class="tok-key">float</span> rad) {</div>
+                      <div>&nbsp;&nbsp;<span class="tok-accent">float2</span> c = 0.5 * (r.xy + r.zw);</div>
+                      <div>&nbsp;&nbsp;<span class="tok-accent">float2</span> h = 0.5 * (r.zw - r.xy);</div>
+                      <div>&nbsp;&nbsp;<span class="tok-accent">float2</span> q = abs(px - c) - h + rad;</div>
+                      <div>&nbsp;&nbsp;<span class="tok-key">return</span> length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rad;</div>
+                      <div>}</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Workspace 4: Empty workspace -->
+              <div class="mock-ws-stage" data-ws-stage="4">
+                <div class="mock-empty">
+                  <div class="mock-empty-num">04</div>
+                  <div class="mock-empty-title">Workspace 4 is empty</div>
+                  <div class="mock-empty-sub">Press <kbd>Alt</kbd> <kbd>Enter</kbd> to launch <code>wt.exe</code></div>
+                </div>
+              </div>
+
+              <!-- Workspace 5: Empty workspace -->
+              <div class="mock-ws-stage" data-ws-stage="5">
+                <div class="mock-empty">
+                  <div class="mock-empty-num">05</div>
+                  <div class="mock-empty-title">Workspace 5 is empty</div>
+                  <div class="mock-empty-sub">Press <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>5</kbd> to move a window here</div>
+                </div>
+              </div>
+
+              <!-- Scratchpad overlay demo -->
+              <div class="mock-scratchpad" id="mockScratch" aria-hidden="true">
+                <div class="tile-chrome">
+                  <span class="tile-dot scratch-dot" aria-hidden="true"></span>
+                  <span class="mid-trunc" title="scratchpad — Spotify.exe">
+                    <span class="mid-start">scratchpad — Spot</span><span class="mid-end">ify.exe</span>
+                  </span>
+                </div>
+                <div class="scratch-body">
+                  <div class="eq" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                  </div>
+                  <div>
+                    <div class="scratch-title">Scratchpad Overlay</div>
+                    <div class="scratch-sub">Click &ldquo;Hide Scratchpad&rdquo; below to dismiss</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Simulated frosted workspace pill HUD -->
+              <div class="mock-hud-wrap">
+                <div class="mock-hud-title" id="mockHudTitle">Active · wt.exe — suprctl</div>
+                <div class="mock-hud" role="group" aria-label="Mock workspace switcher">
+                  <div class="mock-hud-slider" id="mockHudSlider" aria-hidden="true"></div>
+                  <button class="mock-ws active occupied" data-ws="1" type="button" aria-current="true" aria-label="Workspace 1 (active, 3 windows)">1</button>
+                  <button class="mock-ws occupied" data-ws="2" type="button" aria-label="Workspace 2 (2 windows)">2</button>
+                  <button class="mock-ws occupied" data-ws="3" type="button" aria-label="Workspace 3 (1 window)">3</button>
+                  <button class="mock-ws" data-ws="4" type="button" aria-label="Workspace 4 (empty)">4</button>
+                  <button class="mock-ws" data-ws="5" type="button" aria-label="Workspace 5 (empty)">5</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="mock-bar">
+              <span class="mock-bar-hint">Click any tile or workspace pill (1–5)</span>
+              <button class="mock-scratch-btn" id="mockScratchToggle" type="button">
+                Toggle Scratchpad (Alt+`)
+              </button>
+            </div>
+          </div>
+
+          <!-- Generated suprland.conf snippet -->
+          <div class="code-panel">
+            <div class="code-head">
+              <span class="code-file mid-trunc" title="%LOCALAPPDATA%\Suprland\suprland.conf">
+                <span class="mid-start">%LOCALAPPDATA%\Suprland\</span><span class="mid-end">suprland.conf</span>
+              </span>
+              <button class="copy-btn" data-copy-target="themeCode" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre class="code-body mono" id="themeCode"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- KEYBINDS + CLI -->
+      <section id="controls" class="section container">
+        <div class="section-divider" aria-hidden="true"></div>
+        <div class="section-head reveal">
+          <span class="eyebrow"><span class="eyebrow-idx">03</span>Keyboard First</span>
+          <h2>Muscle memory.<br /><span class="gradient-text">Built right in.</span></h2>
+          <p>
+            Every shortcut is rebindable with Hyprland-style <code>bind = $mod, KEY, ACTION</code> rules,
+            and every action is scriptable through <code>suprctl</code>.
+          </p>
+        </div>
+
+        <div class="controls-grid reveal">
+          <div class="keys-card">
+            <div class="card-label">Default Keybinds</div>
+            <ul class="key-list">
+              <li><span>Launch terminal</span><span class="keys"><kbd>Alt</kbd><kbd>Enter</kbd></span></li>
+              <li><span>Move focus</span><span class="keys"><kbd>Alt</kbd><kbd>H J K L</kbd></span></li>
+              <li><span>Swap focused tile</span><span class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>H J K L</kbd></span></li>
+              <li><span>Resize split ratio</span><span class="keys"><kbd>Alt</kbd><kbd>[</kbd> / <kbd>]</kbd></span></li>
+              <li><span>Switch workspace</span><span class="keys"><kbd>Alt</kbd><kbd>1–9</kbd></span></li>
+              <li><span>Move window &amp; follow</span><span class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>1–9</kbd></span></li>
+              <li><span>Toggle floating</span><span class="keys"><kbd>Alt</kbd><kbd>F</kbd></span></li>
+              <li><span>Send to / toggle scratchpad</span><span class="keys"><kbd>Alt</kbd><kbd>S</kbd> / <kbd>`</kbd></span></li>
+              <li><span>Close window</span><span class="keys"><kbd>Alt</kbd><kbd>Q</kbd></span></li>
+              <li><span>Live reload config</span><span class="keys"><kbd>Alt</kbd><kbd>R</kbd></span></li>
+              <li class="is-highlight"><span>Restore all &amp; clean exit</span><span class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>E</kbd></span></li>
+            </ul>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-tabs" role="tablist">
+              <button class="code-tab active" data-cli-tab="suprctl" type="button">suprctl CLI</button>
+              <button class="code-tab" data-cli-tab="sha256" type="button">Verify SHA-256</button>
+              <button class="code-tab" data-cli-tab="build" type="button">Build from Source</button>
+              <button class="copy-btn tab-copy" data-copy-target="cliCode" type="button">
+                <span>Copy</span>
+              </button>
+            </div>
+            <pre class="code-body mono" id="cliCode"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPARISON -->
+      <section id="compare" class="section container">
+        <div class="section-divider" aria-hidden="true"></div>
+        <div class="section-head reveal">
+          <span class="eyebrow"><span class="eyebrow-idx">04</span>At a Glance</span>
+          <h2>Why choose <span class="gradient-text">sꓵprland?</span></h2>
+        </div>
+
+        <div class="table-wrap reveal">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th class="col-ours">sꓵprland</th>
+                <th>GlazeWM</th>
+                <th>Komorebi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Core Stack</td>
+                <td class="col-ours">Single-file C++20 (Win32)</td>
+                <td>Rust</td>
+                <td>Rust</td>
+              </tr>
+              <tr>
+                <td>Installer Footprint</td>
+                <td class="col-ours"><strong>1.1 MB</strong> · zero runtime deps</td>
+                <td>Larger installer</td>
+                <td>Larger + helper tooling</td>
+              </tr>
+              <tr>
+                <td>Active Borders</td>
+                <td class="col-ours"><strong>HLSL SDF conic</strong> + Gaussian bloom + inner rim</td>
+                <td>Solid / native frame</td>
+                <td>Separate border helper</td>
+              </tr>
+              <tr>
+                <td>Built-in Micro-FX</td>
+                <td class="col-ours">Trails, bursts, drop preview, split pill, dim veil</td>
+                <td>Minimal</td>
+                <td>Minimal</td>
+              </tr>
+              <tr>
+                <td>Workspace Pill HUD</td>
+                <td class="col-ours">Built-in DirectWrite OSD + titles</td>
+                <td>Via Zebar</td>
+                <td>Via YASB / bar</td>
+              </tr>
+              <tr>
+                <td>Zebar IPC</td>
+                <td class="col-ours">Built-in WebSocket (<code>:6123</code>)</td>
+                <td>Native</td>
+                <td>Supported</td>
+              </tr>
+              <tr>
+                <td>Config Format</td>
+                <td class="col-ours">Hyprland-style <code>.conf</code> (<code>Alt+R</code>)</td>
+                <td>YAML</td>
+                <td>JSON / YAML</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FINAL CTA -->
+      <section class="section container reveal">
+        <div class="cta-box">
+          <div class="cta-glow" aria-hidden="true"></div>
+          <img src="./assets/logo.png" alt="sꓵprland icon" width="60" height="60" class="cta-logo" decoding="async" />
+          <h2>Ready to rice Windows<br /><span class="gradient-text">without leaving it?</span></h2>
+          <p>
+            One 1.1 MB installer. Zero VC++ runtimes. Clean Windows Settings uninstaller.
+            Start tiling in under ten seconds.
+          </p>
+          <div class="hero-ctas">
+            <a
+              class="btn btn-lg btn-glow"
+              href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.1.3/Suprland-Setup.exe"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
+              </svg>
+              Download v0.1.3
+            </a>
+            <a class="btn btn-lg btn-ghost" href="https://discord.gg/8M2EdkvbPY" target="_blank" rel="noopener">
+              Join Discord
+            </a>
+          </div>
+
+          <!-- Middle-truncated real artifact path & checksum -->
+          <div class="artifact-row">
+            <span class="artifact-tag">Verified CI build</span>
+            <code class="mid-trunc" title="releases/download/v0.1.3/Suprland-Setup.exe">
+              <span class="mid-start">releases/download/v0.1.3/Suprland-</span><span class="mid-end">Setup.exe</span>
+            </code>
+          </div>
+
+          <div class="sha-line">
+            <span class="sha-label">SHA-256</span>
+            <code id="shaVal">CA27041DD4BD668827B60C1E7F60CC49B4B92AC4D51C6C764717287B8F522D69</code>
+            <button class="copy-mini" data-copy-target="shaVal" type="button">Copy</button>
+          </div>
+
+          <!-- Worded urgency/action notice (never color alone) -->
+          <p class="cta-note">
+            <span class="notice-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 9v4M12 17h.01" />
+                <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+              </svg>
+              Notice · First-run prompt
+            </span>
+            <span>Unsigned indie build — Windows SmartScreen asks once on launch (<strong>More info → Run anyway</strong>). See <a href="https://github.com/SunshineAtGit/Suprland/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.</span>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer container">
+      <div class="footer-left">
+        <img src="./assets/logo.png" alt="" width="22" height="22" decoding="async" />
+        <span><strong>sꓵprland.</strong> — Open source under GPL-3.0</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/SunshineAtGit/Suprland" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/SunshineAtGit/Suprland/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://discord.gg/8M2EdkvbPY" target="_blank" rel="noopener">Discord</a>
+        <a href="https://instagram.com/supr.land" target="_blank" rel="noopener">Instagram @supr.land</a>
+        <a href="https://github.com/SunshineAtGit/Suprland/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+      </div>
+    </footer>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
