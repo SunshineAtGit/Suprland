@@ -75,7 +75,7 @@
 
 ### Option 1: One-Click Installer (Recommended)
 
-1. Download **`Suprland-Setup.exe`** from the [**Latest Release**](https://github.com/SunshineAtGit/suprland/releases/latest).
+1. Download **`Suprland-Setup.exe`** from the [**Latest Release**](https://github.com/SunshineAtGit/Suprland/releases/latest).
 2. Run **`Suprland-Setup.exe`** — it installs cleanly into `%LOCALAPPDATA%\Suprland` (no administrator prompt required), adds `suprctl` to your `PATH`, creates Start Menu shortcuts, and optionally enables silent Windows boot autostart.
 3. Open a new terminal and run `suprctl status` to verify everything is connected.
 
