@@ -1,0 +1,24 @@
+# Created using wingetcreate 1.28.1.0
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+
+PackageIdentifier: SunshineAtGit.Suprland
+PackageVersion: 0.2.0
+PackageLocale: en-US
+Publisher: SunshineAtGit
+PublisherUrl: https://github.com/SunshineAtGit/Suprland
+PublisherSupportUrl: https://github.com/SunshineAtGit/Suprland/issues
+Author: SunshineAtGit
+PackageName: Suprland
+PackageUrl: https://github.com/SunshineAtGit/Suprland
+License: GPL-3.0
+LicenseUrl: https://github.com/SunshineAtGit/Suprland/blob/main/LICENSE
+ShortDescription: Hyprland-inspired tiling window manager for Windows with GPU-composited borders and workspace animations
+Tags:
+- tiling
+- window-manager
+- hyprland
+- wm
+ReleaseNotes: Added Hyprland-style multi-monitor tiling (shared 1-9 workspace pool with per-monitor GPU overlays and hotplug migration), monocle maximize (Alt+M), pause tiling (Alt+P), native system tray icon with official logo and live theme switcher, embedded app icons on suprland.exe and Suprland-Setup.exe, extended IPC JSON, and a zero-dependency YASB bar widget.
+ReleaseNotesUrl: https://github.com/SunshineAtGit/Suprland/releases/tag/v0.2.0
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0

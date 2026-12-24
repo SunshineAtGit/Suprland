@@ -6,7 +6,7 @@
     <title>sꓵprland: Smooth, Shader-Lit Tiling for Windows</title>
     <meta
       name="description"
-      content="A Hyprland-inspired C++20 tiling window manager for Windows 10/11 featuring single-pass HLSL conic borders, Gaussian neon bloom, workspace slide animations, and a 1.1 MB zero-dependency installer."
+      content="A Hyprland-inspired C++20 tiling window manager for Windows 10/11 featuring single-pass HLSL conic borders, multi-monitor tiling, system tray controls, YASB support, and a 1.2 MB zero-dependency installer."
     />
     <meta name="author" content="SunshineAtGit" />
     <meta name="robots" content="index, follow" />
@@ -39,7 +39,7 @@
     <meta name="twitter:title" content="sꓵprland: Smooth, Shader-Lit Tiling for Windows" />
     <meta
       name="twitter:description"
-      content="Hyprland-inspired C++20 tiling WM for Windows 10/11. 1.1 MB static installer, single-pass HLSL conic borders, zero runtime dependencies."
+      content="Hyprland-inspired C++20 tiling WM for Windows 10/11. 1.2 MB static installer, multi-monitor support, single-pass HLSL conic borders, zero runtime dependencies."
     />
     <meta name="twitter:image" content="https://sunshineatgit.github.io/Suprland/assets/og-preview.jpg" />
     <meta
@@ -59,11 +59,11 @@
         "name": "sꓵprland",
         "operatingSystem": "Windows 10, Windows 11",
         "applicationCategory": "DesktopEnhancementApplication",
-        "softwareVersion": "0.1.3",
-        "fileSize": "1.1MB",
+        "softwareVersion": "0.2.0",
+        "fileSize": "1.2MB",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "url": "https://sunshineatgit.github.io/Suprland/",
-        "downloadUrl": "https://github.com/SunshineAtGit/Suprland/releases/download/v0.1.3/Suprland-Setup.exe",
+        "downloadUrl": "https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.0/Suprland-Setup.exe",
         "image": "https://sunshineatgit.github.io/Suprland/assets/og-preview.jpg",
         "description": "Hyprland-inspired C++20 Dwindle BSP tiling window manager for Windows with single-pass HLSL SDF conic borders, workspace animations, and zero runtime dependencies.",
         "offers": {
@@ -152,7 +152,7 @@
           </a>
           <a
             class="btn btn-sm btn-primary"
-            href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.1.3/Suprland-Setup.exe"
+            href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.0/Suprland-Setup.exe"
           >
             Download
           </a>
@@ -163,10 +163,10 @@
     <main id="top">
       <!-- HERO WITH BEFORE / AFTER COMPARISON -->
       <section class="hero container">
-        <a class="hero-pill" href="https://github.com/SunshineAtGit/Suprland/releases/tag/v0.1.3" target="_blank" rel="noopener">
+        <a class="hero-pill" href="https://github.com/SunshineAtGit/Suprland/releases/tag/v0.2.0" target="_blank" rel="noopener">
           <span class="pill-status">Latest</span>
-          <span class="pill-version">v0.1.3</span>
-          <span class="pill-muted">HLSL SDF conic borders and 1-frame latency</span>
+          <span class="pill-version">v0.2.0</span>
+          <span class="pill-muted">Multi-monitor, tray icon, monocle and YASB</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>
@@ -179,13 +179,13 @@
 
         <p class="hero-sub">
           Trade overlapping chaos for fluid Dwindle BSP tiling, single-pass HLSL shader borders,
-          and smooth workspace animations, packed into a <strong>1.1 MB</strong> C++20 binary with zero runtime dependencies.
+          and smooth workspace animations, packed into a <strong>1.2 MB</strong> C++20 binary with zero runtime dependencies.
         </p>
 
         <div class="hero-ctas">
           <a
             class="btn btn-lg btn-glow"
-            href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.1.3/Suprland-Setup.exe"
+            href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.0/Suprland-Setup.exe"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
@@ -287,7 +287,7 @@
       <!-- STATS STRIP -->
       <section class="stats container reveal" aria-label="Key technical specs">
         <div class="stat">
-          <span class="stat-val">1.1 MB</span>
+          <span class="stat-val">1.2 MB</span>
           <span class="stat-lbl">Self-contained installer</span>
         </div>
         <div class="stat">
@@ -690,6 +690,9 @@
               <li><span>Switch workspace</span><span class="keys"><kbd>Alt</kbd><kbd>1–9</kbd></span></li>
               <li><span>Move window &amp; follow</span><span class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>1–9</kbd></span></li>
               <li><span>Toggle floating</span><span class="keys"><kbd>Alt</kbd><kbd>F</kbd></span></li>
+              <li><span>Monocle maximize</span><span class="keys"><kbd>Alt</kbd><kbd>M</kbd></span></li>
+              <li><span>Pause / resume tiling</span><span class="keys"><kbd>Alt</kbd><kbd>P</kbd></span></li>
+              <li><span>Focus / move monitor</span><span class="keys"><kbd>Alt</kbd><kbd>,</kbd> / <kbd>.</kbd></span></li>
               <li><span>Send to / toggle scratchpad</span><span class="keys"><kbd>Alt</kbd><kbd>S</kbd> / <kbd>`</kbd></span></li>
               <li><span>Close window</span><span class="keys"><kbd>Alt</kbd><kbd>Q</kbd></span></li>
               <li><span>Live reload config</span><span class="keys"><kbd>Alt</kbd><kbd>R</kbd></span></li>
@@ -738,7 +741,7 @@
               </tr>
               <tr>
                 <td>Installer Footprint</td>
-                <td class="col-ours"><strong>1.1 MB</strong>, zero runtime deps</td>
+                <td class="col-ours"><strong>1.2 MB</strong>, zero runtime deps</td>
                 <td>Larger installer</td>
                 <td>Larger + helper tooling</td>
               </tr>
@@ -784,18 +787,18 @@
           <img src="./assets/logo.png" alt="sꓵprland icon" width="60" height="60" class="cta-logo" decoding="async" />
           <h2>Ready to rice Windows<br />without leaving it?</h2>
           <p>
-            One 1.1 MB installer. Zero VC++ runtimes. Clean Windows Settings uninstaller.
+            One 1.2 MB installer. Zero VC++ runtimes. Clean Windows Settings uninstaller.
             Start tiling in under ten seconds.
           </p>
           <div class="hero-ctas">
             <a
               class="btn btn-lg btn-glow"
-              href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.1.3/Suprland-Setup.exe"
+              href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.0/Suprland-Setup.exe"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
               </svg>
-              Download v0.1.3
+              Download v0.2.0
             </a>
             <a class="btn btn-lg btn-ghost" href="https://discord.gg/8M2EdkvbPY" target="_blank" rel="noopener">
               Join Discord
@@ -805,14 +808,14 @@
           <!-- Middle-truncated real artifact path & checksum -->
           <div class="artifact-row">
             <span class="artifact-tag">Verified CI build</span>
-            <code class="mid-trunc" title="releases/download/v0.1.3/Suprland-Setup.exe">
-              <span class="mid-start">releases/download/v0.1.3/Suprland-</span><span class="mid-end">Setup.exe</span>
+            <code class="mid-trunc" title="releases/download/v0.2.0/Suprland-Setup.exe">
+              <span class="mid-start">releases/download/v0.2.0/Suprland-</span><span class="mid-end">Setup.exe</span>
             </code>
           </div>
 
           <div class="sha-line">
             <span class="sha-label">SHA-256</span>
-            <code id="shaVal">CA27041DD4BD668827B60C1E7F60CC49B4B92AC4D51C6C764717287B8F522D69</code>
+            <code id="shaVal">8E60B9BEFC604E401DEEAEED2435647E053C8BABBBE6DADAE060B31FA435AC90</code>
             <button class="copy-mini" data-copy-target="shaVal" type="button">Copy</button>
           </div>
 

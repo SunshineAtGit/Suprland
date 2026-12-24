@@ -116,16 +116,19 @@ suprctl focus r
 suprctl swap l
 suprctl splitratio 0.1
 
-<span class="hl-com"># Floating, scratchpad &amp; live reload</span>
+<span class="hl-com"># Monocle, pause, monitors &amp; scratchpad</span>
+suprctl togglemonocle
+suprctl togglepause
+suprctl focusmonitor next
 suprctl togglefloating
 suprctl movetospecial
 suprctl togglespecial
 suprctl reload`,
-    sha256: `<span class="hl-com"># PowerShell: verify v0.1.3 installer integrity</span>
+    sha256: `<span class="hl-com"># PowerShell: verify v0.2.0 installer integrity</span>
 Get-FileHash .\\Suprland-Setup.exe -Algorithm SHA256
 
 <span class="hl-com"># Expected SHA-256 (GitHub Actions CI build):</span>
-<span class="hl-hex">CA27041DD4BD668827B60C1E7F60CC49B4B92AC4D51C6C764717287B8F522D69</span>
+<span class="hl-hex">8E60B9BEFC604E401DEEAEED2435647E053C8BABBBE6DADAE060B31FA435AC90</span>
 
 <span class="hl-com"># Optional silent install / uninstall flags</span>
 .\\Suprland-Setup.exe --silent
