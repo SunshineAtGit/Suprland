@@ -52,7 +52,7 @@
 | **Active Borders** | **Single-pass HLSL SDF** conic chase + Gaussian bloom + inner rim | Solid / native frame | Separate border helper |
 | **Built-In Micro-FX** | Trails, open/close bursts, drop-zone preview, split-ratio HUD, dim veil | Minimal | Minimal |
 | **Workspace Pill HUD** | Built-in frosted DirectWrite OSD with window titles | Via Zebar | Via YASB / bar |
-| **Zebar Integration** | Built-in WebSocket IPC (`ws://127.0.0.1:6123`) | Native | Supported |
+| **Zebar & YASB Integration** | Built-in WebSocket IPC (`ws://127.0.0.1:6123`) + drop-in `yasb/` widget | Native | Supported |
 | **Config Format** | Simple Hyprland-style `suprland.conf` (`Alt+R` live reload) | YAML | JSON / YAML |
 
 ---
@@ -66,7 +66,9 @@
 | **Hyprland Workspace Slides** | 9 workspaces with crash-recoverable window hiding (`SW_HIDE` + `hidden_windows.txt`) and 4 transition styles: `slide`, `slidefade`, `slidevert`, and `fade` with custom cubic-Bezier curves. |
 | **Zero-Reflow Performance** | Position-only `SWP_NOSIZE` gliding, cached D2D brushes, dynamic WinEvent hooking, off-thread spawning, and idle sleep when animations/rotation/shimmer are off. |
 | **Window Rules & Scratchpads** | Match windows by `proc:`, `class:`, or `title:` (regex supported) to auto-float, resize, route to a workspace, or send to the scratchpad overlay. |
-| **Authenticated WebSocket IPC** | Native RFC 6455 server on `ws://127.0.0.1:6123` with session token auth (`ipc.token`) and Origin checks for **`suprctl`** CLI and **Zebar** status bar sync. |
+| **Multi-Monitor (Hyprland Shared 1–9 Pool)** | Per-monitor `GpuOverlay` swapchains with mixed-DPI support, spatial left-to-right ordering, hotplug migration on disconnect, drag-to-monitor, and `focusmonitor` / `movetomonitor` binds. |
+| **Monocle, Pause & System Tray** | Toggle monocle maximize (`Alt+M`), pause/resume tiling (`Alt+P`), and control sꓵprland from a native Win32 tray icon (live theme switcher, open/reload config, recover hidden windows, exit). |
+| **Authenticated WebSocket IPC** | Native RFC 6455 server on `ws://127.0.0.1:6123` with session token auth (`ipc.token`) and Origin checks for **`suprctl`** CLI, **Zebar**, and drop-in **YASB** widgets (`yasb/`). |
 | **Self-Contained Setup** | Statically linked installer (`Suprland-Setup.exe`) with zero MSVC runtime dependencies, Start Menu shortcuts, PATH integration, silent boot autostart, and a clean Windows uninstaller. |
 
 ---
@@ -109,6 +111,10 @@ suprland.exe --recover             # Restore any windows left hidden after a cra
 | `Alt + 1..9` | Switch to workspace `1`–`9` |
 | `Alt + Shift + 1..9` | Move focused window to workspace `1`–`9` & follow |
 | `Alt + F` | Toggle floating mode on focused window |
+| `Alt + M` | Toggle monocle maximize on active workspace |
+| `Alt + P` | Pause / resume tiling |
+| `Alt + ,` / `Alt + .` | Focus previous / next monitor |
+| `Alt + Shift + ,` / `Alt + Shift + .` | Move focused window to previous / next monitor |
 | `Alt + S` | Send / remove focused window to/from scratchpad |
 | `Alt + Shift + S` *(or `` Alt + ` ``)* | Toggle scratchpad overlay |
 | `Alt + Q` | Close focused window |
@@ -229,6 +235,10 @@ suprctl focus r                    # Focus neighbor (l | r | u | d)
 suprctl swap l                     # Swap with neighbor (l | r | u | d)
 suprctl splitratio -0.1            # Adjust split ratio (-0.1 shrinks, 0.1 grows)
 suprctl togglefloating             # Toggle floating on active window
+suprctl togglemonocle              # Toggle monocle maximize on active workspace
+suprctl togglepause                # Pause / resume tiling
+suprctl focusmonitor next          # Focus monitor (l | r | u | d | next | prev)
+suprctl movetomonitor next         # Move active window to another monitor
 suprctl movetospecial              # Send/pull active window to/from scratchpad
 suprctl togglespecial              # Show/hide scratchpad overlay
 suprctl exec notepad.exe           # Launch an application

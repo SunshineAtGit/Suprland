@@ -62,6 +62,15 @@ constexpr DWORD SUPR_DWMSBT_TABBED     = 4; // Tabbed Mica
 constexpr UINT WM_APP_BIND          = WM_APP + 10;
 constexpr UINT WM_APP_IPC           = WM_APP + 11;
 constexpr UINT WM_APP_DISPLAYCHANGE = WM_APP + 12;
+constexpr UINT WM_APP_TRAY          = WM_APP + 13;
+
+// Tray menu command IDs
+constexpr UINT ID_TRAY_PAUSE        = 2001;
+constexpr UINT ID_TRAY_OPEN_CONF    = 2002;
+constexpr UINT ID_TRAY_RELOAD       = 2003;
+constexpr UINT ID_TRAY_RECOVER      = 2004;
+constexpr UINT ID_TRAY_EXIT         = 2005;
+constexpr UINT ID_TRAY_THEME_BASE   = 2100; // 2100..2105
 
 constexpr int NUM_WORKSPACES = 9;
 constexpr double PI_D = 3.14159265358979323846;
@@ -69,6 +78,8 @@ constexpr double PI_D = 3.14159265358979323846;
 static std::string g_ipcToken;
 static std::atomic<int> g_ipcActiveThreads{ 0 };
 static HWND g_msgHwndRef = nullptr;
+static HINSTANCE g_hInstRef = nullptr;
+static UINT g_msgTaskbarCreated = 0;
 
 // Modifier bitmask for custom keybinds
 enum ModBits : uint32_t {
@@ -522,6 +533,12 @@ static void addDefaultBinds(Config& cfg) {
     }
 
     add(MOD_ALT_B, 'F', "togglefloating");
+    add(MOD_ALT_B, 'M', "togglemonocle");
+    add(MOD_ALT_B, 'P', "togglepause");
+    add(MOD_ALT_B, VK_OEM_COMMA,  "focusmonitor", "prev");
+    add(MOD_ALT_B, VK_OEM_PERIOD, "focusmonitor", "next");
+    add(MOD_ALT_B | MOD_SHIFT_B, VK_OEM_COMMA,  "movetomonitor", "prev");
+    add(MOD_ALT_B | MOD_SHIFT_B, VK_OEM_PERIOD, "movetomonitor", "next");
     add(MOD_ALT_B, 'S', "movetospecial");
     add(MOD_ALT_B | MOD_SHIFT_B, 'S', "togglespecial");
     add(MOD_ALT_B, VK_OEM_3, "togglespecial");
@@ -1234,10 +1251,17 @@ public:
         lastDrawnHadBorder = false;
     }
 
-    void updateMonitorMetrics() {
-        HMONITOR mon = MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY);
+    HMONITOR targetMon = nullptr;
+
+    void updateMonitorMetrics(HMONITOR mon = nullptr) {
+        if (mon) targetMon = mon;
+        HMONITOR useMon = targetMon ? targetMon : MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY);
         MONITORINFO mi{ sizeof(mi) };
-        GetMonitorInfoW(mon, &mi);
+        if (!GetMonitorInfoW(useMon, &mi)) {
+            useMon = MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY);
+            targetMon = useMon;
+            GetMonitorInfoW(useMon, &mi);
+        }
         originX = mi.rcMonitor.left;
         originY = mi.rcMonitor.top;
         width = std::max(1, static_cast<int>(mi.rcMonitor.right - mi.rcMonitor.left));
@@ -1439,18 +1463,22 @@ public:
         return true;
     }
 
-    bool init(HINSTANCE hInst) {
-        updateMonitorMetrics();
+    bool init(HINSTANCE hInst, HMONITOR mon = nullptr) {
+        updateMonitorMetrics(mon);
 
-        WNDCLASSEXW wc{ sizeof(wc) };
-        wc.lpfnWndProc = WndProc;
-        wc.hInstance = hInst;
-        wc.lpszClassName = L"SuprlandGpuOverlayClass";
-        RegisterClassExW(&wc);
+        static bool s_classReg = false;
+        if (!s_classReg) {
+            WNDCLASSEXW wc{ sizeof(wc) };
+            wc.lpfnWndProc = WndProc;
+            wc.hInstance = hInst;
+            wc.lpszClassName = L"SuprlandGpuOverlayClass";
+            RegisterClassExW(&wc);
+            s_classReg = true;
+        }
 
         DWORD exStyle = WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE |
                         WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_NOREDIRECTIONBITMAP;
-        hwnd = CreateWindowExW(exStyle, wc.lpszClassName, L"SuprlandOverlay",
+        hwnd = CreateWindowExW(exStyle, L"SuprlandGpuOverlayClass", L"SuprlandOverlay",
                                WS_POPUP, originX, originY, width, height,
                                nullptr, nullptr, hInst, nullptr);
         if (!hwnd) return false;
@@ -1467,9 +1495,9 @@ public:
         return true;
     }
 
-    void resizeToPrimaryMonitor() {
+    void resizeToMonitor(HMONITOR mon) {
         if (!hwnd) return;
-        updateMonitorMetrics();
+        updateMonitorMetrics(mon);
         SetWindowPos(hwnd, HWND_TOPMOST, originX, originY, width, height,
                      SWP_NOACTIVATE | SWP_SHOWWINDOW);
         ensureDWriteFonts();
@@ -1490,6 +1518,10 @@ public:
             createDeviceResources();
         }
         lastDrawnHadBorder = false;
+    }
+
+    void resizeToPrimaryMonitor() {
+        resizeToMonitor(MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY));
     }
 
     void resolveAccentPalette(const Config& cfg, BorderAccentKind kind,
@@ -2276,10 +2308,26 @@ struct ManagedWin {
     bool everPlaced = false;
 };
 
+struct MonitorState {
+    HMONITOR hmon = nullptr;
+    int id = 0;
+    bool isPrimary = false;
+    RECT rcMonitor{};
+    RECT rcWork{};
+    UINT dpi = 96;
+    float dpiScale = 1.0f;
+    int activeWs = 1;
+    std::unique_ptr<GpuOverlay> overlay;
+};
+
 // Global WM State
 static Config g_cfg;
 static uint64_t g_cfgVersion = 1;
-static GpuOverlay g_overlay;
+static std::vector<std::unique_ptr<MonitorState>> g_monitors;
+static int g_focusedMonIdx = 0;
+static int g_wsMonitor[NUM_WORKSPACES + 1]{};
+static HWND g_wsMonocle[NUM_WORKSPACES + 1]{};
+static bool g_paused = false;
 static bool g_overlayNeedsFrames = false;
 static HWND g_msgHwnd = nullptr;
 static HHOOK g_kbHook = nullptr;
@@ -2289,7 +2337,6 @@ static HWINEVENTHOOK g_evHookDestroy = nullptr;
 static HWINEVENTHOOK g_evHookLoc = nullptr;
 static bool g_swallowedVk[256]{};
 
-static int g_activeWs = 1;
 static bool g_scratchpadVisible = false;
 static HWND g_focusedHwnd = nullptr;
 static HWND g_prevDwmFocused = nullptr;
@@ -2297,6 +2344,10 @@ static HWND g_lastTiledFocus[NUM_WORKSPACES + 1]{};
 static bool g_geomDirty = true;
 static double g_lastGeomRefresh = -10.0;
 static bool g_activeIsFullscreen = false;
+
+static NOTIFYICONDATAW g_trayNid{};
+static HICON g_trayIcon = nullptr;
+static bool g_trayAdded = false;
 
 static std::unordered_map<HWND, ManagedWin> g_wins;
 static std::vector<HWND> g_wsOrder[NUM_WORKSPACES + 1];
@@ -2307,6 +2358,129 @@ static float g_wsSplitBias[NUM_WORKSPACES + 1]{};
 static HWND g_dragHwnd = nullptr;
 static RECT g_dragStartRect{};
 static bool g_dragIsResize = false;
+
+// Multi-Monitor Helpers
+static int primaryMonitorIdx() {
+    for (size_t i = 0; i < g_monitors.size(); ++i) {
+        if (g_monitors[i]->isPrimary) return static_cast<int>(i);
+    }
+    return 0;
+}
+
+static int activeWs() {
+    if (g_monitors.empty()) return 1;
+    int idx = std::clamp(g_focusedMonIdx, 0, static_cast<int>(g_monitors.size()) - 1);
+    return g_monitors[static_cast<size_t>(idx)]->activeWs;
+}
+
+static bool isWsVisible(int ws) {
+    for (const auto& m : g_monitors) {
+        if (m->activeWs == ws) return true;
+    }
+    return false;
+}
+
+static int visibleMonitorIdxForWs(int ws) {
+    for (size_t i = 0; i < g_monitors.size(); ++i) {
+        if (g_monitors[i]->activeWs == ws) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+static int monitorIdxForHmon(HMONITOR hm) {
+    for (size_t i = 0; i < g_monitors.size(); ++i) {
+        if (g_monitors[i]->hmon == hm) return static_cast<int>(i);
+    }
+    return primaryMonitorIdx();
+}
+
+static int monitorIdxForWs(int ws) {
+    int vis = visibleMonitorIdxForWs(ws);
+    if (vis >= 0) return vis;
+    if (ws >= 1 && ws <= NUM_WORKSPACES && g_wsMonitor[ws] >= 0 &&
+        g_wsMonitor[ws] < static_cast<int>(g_monitors.size())) {
+        return g_wsMonitor[ws];
+    }
+    return primaryMonitorIdx();
+}
+
+static int monitorIdxForWindow(HWND hwnd) {
+    if (hwnd && IsWindow(hwnd)) {
+        auto it = g_wins.find(hwnd);
+        if (it != g_wins.end() && !it->second.scratchpad) {
+            return monitorIdxForWs(it->second.workspace);
+        }
+        return monitorIdxForHmon(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
+    }
+    return std::clamp(g_focusedMonIdx, 0, std::max(0, static_cast<int>(g_monitors.size()) - 1));
+}
+
+static bool isOverlayHwnd(HWND hwnd) {
+    for (const auto& m : g_monitors) {
+        if (m->overlay && m->overlay->hwnd == hwnd) return true;
+    }
+    return false;
+}
+
+static GpuOverlay* overlayForMon(int monIdx) {
+    if (g_monitors.empty()) return nullptr;
+    int idx = std::clamp(monIdx, 0, static_cast<int>(g_monitors.size()) - 1);
+    return g_monitors[static_cast<size_t>(idx)]->overlay.get();
+}
+
+static GpuOverlay* overlayForWs(int ws) {
+    return overlayForMon(monitorIdxForWs(ws));
+}
+
+// Load the official embedded logo icon (src/suprland.ico, resource ID 1) at tray DPI.
+static HICON loadTrayIcon() {
+    HINSTANCE hInst = GetModuleHandleW(nullptr);
+    int cx = GetSystemMetrics(SM_CXSMICON);
+    int cy = GetSystemMetrics(SM_CYSMICON);
+    HICON icon = reinterpret_cast<HICON>(
+        LoadImageW(hInst, MAKEINTRESOURCEW(1), IMAGE_ICON, cx, cy, LR_DEFAULTCOLOR));
+    if (!icon) {
+        icon = LoadIconW(hInst, MAKEINTRESOURCEW(1));
+    }
+    return icon;
+}
+
+static void updateTrayTooltip() {
+    if (!g_trayAdded) return;
+    std::wstring tip = L"s\uA4F5prland — WS " + std::to_wstring(activeWs());
+    if (g_paused) tip += L" (Paused)";
+    wcsncpy_s(g_trayNid.szTip, tip.c_str(), _TRUNCATE);
+    g_trayNid.uFlags = NIF_TIP;
+    Shell_NotifyIconW(NIM_MODIFY, &g_trayNid);
+}
+
+static void addTrayIcon(HWND hwnd) {
+    if (!hwnd) return;
+    if (!g_trayIcon) g_trayIcon = loadTrayIcon();
+    g_trayNid = {};
+    g_trayNid.cbSize = sizeof(g_trayNid);
+    g_trayNid.hWnd = hwnd;
+    g_trayNid.uID = 1;
+    g_trayNid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+    g_trayNid.uCallbackMessage = WM_APP_TRAY;
+    g_trayNid.hIcon = g_trayIcon ? g_trayIcon : LoadIconW(nullptr, IDI_APPLICATION);
+    std::wstring tip = L"s\uA4F5prland — WS " + std::to_wstring(activeWs());
+    wcsncpy_s(g_trayNid.szTip, tip.c_str(), _TRUNCATE);
+    g_trayAdded = (Shell_NotifyIconW(NIM_ADD, &g_trayNid) != FALSE);
+}
+
+static void removeTrayIcon() {
+    if (g_trayAdded) {
+        Shell_NotifyIconW(NIM_DELETE, &g_trayNid);
+        g_trayAdded = false;
+    }
+    if (g_trayIcon) {
+        DestroyIcon(g_trayIcon);
+        g_trayIcon = nullptr;
+    }
+}
+
+static void syncMonitors(HINSTANCE hInst, bool initial);
 
 // IPC Synchronization
 struct WsClient {
@@ -2454,7 +2628,7 @@ static bool isFullscreenWindow(HWND hwnd) {
 
 static bool shouldManageWindow(HWND hwnd) {
     if (!hwnd || !IsWindow(hwnd)) return false;
-    if (hwnd == g_overlay.hwnd || hwnd == g_msgHwnd) return false;
+    if (isOverlayHwnd(hwnd) || hwnd == g_msgHwnd) return false;
     if (GetAncestor(hwnd, GA_ROOT) != hwnd) return false;
     if (!IsWindowVisible(hwnd)) return false;
     if (IsIconic(hwnd)) return false;
@@ -2598,7 +2772,7 @@ static void syncWindowOpacity(HWND hwnd) {
 
 static void syncAllOpacities() {
     for (auto& [h, mw] : g_wins) {
-        if (!mw.hiddenByWm && (mw.workspace == g_activeWs || (mw.scratchpad && g_scratchpadVisible))) {
+        if (!mw.hiddenByWm && (isWsVisible(mw.workspace) || (mw.scratchpad && g_scratchpadVisible))) {
             syncWindowOpacity(h);
         }
     }
@@ -2646,11 +2820,18 @@ static void setWindowVisualRect(HWND hwnd, const RECT& target, bool forceSize = 
     SetWindowPos(hwnd, nullptr, x, y, w, h, flags);
 }
 
-static RECT getWorkArea() {
-    HMONITOR mon = MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY);
-    MONITORINFO mi{ sizeof(mi) };
-    GetMonitorInfoW(mon, &mi);
-    RECT r = mi.rcWork;
+static RECT getWorkArea(int monIdx = -1) {
+    RECT r{};
+    if (!g_monitors.empty()) {
+        int idx = (monIdx >= 0) ? std::clamp(monIdx, 0, static_cast<int>(g_monitors.size()) - 1)
+                                : std::clamp(g_focusedMonIdx, 0, static_cast<int>(g_monitors.size()) - 1);
+        r = g_monitors[static_cast<size_t>(idx)]->rcWork;
+    } else {
+        HMONITOR mon = MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY);
+        MONITORINFO mi{ sizeof(mi) };
+        GetMonitorInfoW(mon, &mi);
+        r = mi.rcWork;
+    }
     r.left   += g_cfg.gapsOut;
     r.right  -= g_cfg.gapsOut;
     r.top    += g_cfg.gapsOut + g_cfg.barTop;
@@ -2662,7 +2843,7 @@ static RECT getWorkArea() {
 
 static void unhideAllWindows() {
     restoreAllOpacities();
-    RECT wa = getWorkArea();
+    RECT primaryWa = getWorkArea(primaryMonitorIdx());
     for (auto& [h, mw] : g_wins) {
         if (!IsWindow(h)) continue;
         COLORREF defCol = SUPR_DWMWA_COLOR_DEFAULT;
@@ -2671,13 +2852,198 @@ static void unhideAllWindows() {
         if (!IsWindowVisible(h)) ShowWindow(h, SW_SHOWNOACTIVATE);
         if (IsIconic(h)) continue;
         RECT r = getVisualRect(h);
-        bool offscreen = (r.right < wa.left + 40 || r.left > wa.right - 40 ||
-                          r.bottom < wa.top + 40 || r.top > wa.bottom - 40);
-        if (offscreen) {
-            setWindowVisualRect(h, mw.floating ? mw.floatRect : wa, true);
+        bool onAnyMon = false;
+        for (size_t i = 0; i < g_monitors.size(); ++i) {
+            RECT wa = getWorkArea(static_cast<int>(i));
+            if (!(r.right < wa.left + 40 || r.left > wa.right - 40 ||
+                  r.bottom < wa.top + 40 || r.top > wa.bottom - 40)) {
+                onAnyMon = true;
+                break;
+            }
+        }
+        if (g_monitors.empty()) {
+            onAnyMon = !(r.right < primaryWa.left + 40 || r.left > primaryWa.right - 40 ||
+                         r.bottom < primaryWa.top + 40 || r.top > primaryWa.bottom - 40);
+        }
+        if (!onAnyMon) {
+            setWindowVisualRect(h, mw.floating ? mw.floatRect : primaryWa, true);
         }
     }
     persistHiddenWindows();
+}
+
+static BOOL CALLBACK enumMonitorsProc(HMONITOR hmon, HDC, LPRECT, LPARAM lp) {
+    auto* out = reinterpret_cast<std::vector<HMONITOR>*>(lp);
+    out->push_back(hmon);
+    return TRUE;
+}
+
+static void syncMonitors(HINSTANCE hInst, bool initial) {
+    std::vector<HMONITOR> rawMons;
+    EnumDisplayMonitors(nullptr, nullptr, enumMonitorsProc, reinterpret_cast<LPARAM>(&rawMons));
+    if (rawMons.empty()) {
+        rawMons.push_back(MonitorFromPoint({ 0, 0 }, MONITOR_DEFAULTTOPRIMARY));
+    }
+
+    struct MonInfo {
+        HMONITOR hmon = nullptr;
+        RECT rcMonitor{};
+        RECT rcWork{};
+        bool isPrimary = false;
+        UINT dpi = 96;
+    };
+    std::vector<MonInfo> infos;
+    infos.reserve(rawMons.size());
+    for (HMONITOR hm : rawMons) {
+        MONITORINFO mi{ sizeof(mi) };
+        if (!GetMonitorInfoW(hm, &mi)) continue;
+        MonInfo info;
+        info.hmon = hm;
+        info.rcMonitor = mi.rcMonitor;
+        info.rcWork = mi.rcWork;
+        info.isPrimary = (mi.dwFlags & MONITORINFOF_PRIMARY) != 0;
+        info.dpi = 96;
+        infos.push_back(info);
+    }
+
+    // Sort spatially left-to-right, then top-to-bottom so focusmonitor matches desk order.
+    std::sort(infos.begin(), infos.end(), [](const MonInfo& a, const MonInfo& b) {
+        if (a.rcMonitor.left != b.rcMonitor.left) return a.rcMonitor.left < b.rcMonitor.left;
+        return a.rcMonitor.top < b.rcMonitor.top;
+    });
+
+    HMONITOR prevFocusedHmon = (!g_monitors.empty() && g_focusedMonIdx >= 0 &&
+                                g_focusedMonIdx < static_cast<int>(g_monitors.size()))
+                                   ? g_monitors[static_cast<size_t>(g_focusedMonIdx)]->hmon
+                                   : nullptr;
+
+    // Match existing MonitorState entries by HMONITOR
+    std::vector<std::unique_ptr<MonitorState>> next;
+    std::vector<bool> oldUsed(g_monitors.size(), false);
+    bool usedWs[NUM_WORKSPACES + 1]{};
+
+    for (size_t i = 0; i < infos.size(); ++i) {
+        const auto& info = infos[i];
+        int matchIdx = -1;
+        for (size_t j = 0; j < g_monitors.size(); ++j) {
+            if (!oldUsed[j] && g_monitors[j]->hmon == info.hmon) {
+                matchIdx = static_cast<int>(j);
+                break;
+            }
+        }
+        std::unique_ptr<MonitorState> ms;
+        if (matchIdx >= 0) {
+            oldUsed[static_cast<size_t>(matchIdx)] = true;
+            ms = std::move(g_monitors[static_cast<size_t>(matchIdx)]);
+            bool changed = (std::memcmp(&ms->rcMonitor, &info.rcMonitor, sizeof(RECT)) != 0 ||
+                            std::memcmp(&ms->rcWork, &info.rcWork, sizeof(RECT)) != 0);
+            ms->rcMonitor = info.rcMonitor;
+            ms->rcWork = info.rcWork;
+            ms->isPrimary = info.isPrimary;
+            ms->id = static_cast<int>(i);
+            if (ms->overlay) {
+                if (changed) ms->overlay->resizeToMonitor(info.hmon);
+                ms->dpiScale = ms->overlay->dpiScale;
+            }
+        } else {
+            ms = std::make_unique<MonitorState>();
+            ms->hmon = info.hmon;
+            ms->id = static_cast<int>(i);
+            ms->isPrimary = info.isPrimary;
+            ms->rcMonitor = info.rcMonitor;
+            ms->rcWork = info.rcWork;
+            ms->activeWs = 0; // assigned below
+            ms->overlay = std::make_unique<GpuOverlay>();
+            if (hInst) ms->overlay->init(hInst, info.hmon);
+            ms->dpiScale = ms->overlay ? ms->overlay->dpiScale : 1.0f;
+        }
+        if (ms->activeWs >= 1 && ms->activeWs <= NUM_WORKSPACES && !usedWs[ms->activeWs]) {
+            usedWs[ms->activeWs] = true;
+        } else if (!initial) {
+            ms->activeWs = 0;
+        }
+        next.push_back(std::move(ms));
+    }
+
+    // Destroy disconnected overlays
+    for (size_t j = 0; j < g_monitors.size(); ++j) {
+        if (!oldUsed[j] && g_monitors[j] && g_monitors[j]->overlay) {
+            g_monitors[j]->overlay->destroy();
+        }
+    }
+
+    g_monitors = std::move(next);
+    if (g_monitors.empty()) return;
+
+    int primIdx = primaryMonitorIdx();
+    if (initial) {
+        // Assign WS 1 to primary monitor, then 2.. to remaining displays left-to-right.
+        g_monitors[static_cast<size_t>(primIdx)]->activeWs = 1;
+        usedWs[1] = true;
+        int nextWs = 2;
+        for (size_t i = 0; i < g_monitors.size(); ++i) {
+            if (static_cast<int>(i) == primIdx) continue;
+            while (nextWs <= NUM_WORKSPACES && usedWs[nextWs]) ++nextWs;
+            int assigned = (nextWs <= NUM_WORKSPACES) ? nextWs : 1;
+            g_monitors[i]->activeWs = assigned;
+            usedWs[assigned] = true;
+        }
+        for (int ws = 1; ws <= NUM_WORKSPACES; ++ws) g_wsMonitor[ws] = primIdx;
+        g_focusedMonIdx = primIdx;
+    } else {
+        // Assign lowest unused workspace to newly connected monitors
+        for (auto& m : g_monitors) {
+            if (m->activeWs < 1 || m->activeWs > NUM_WORKSPACES) {
+                int assigned = 1;
+                for (int ws = 1; ws <= NUM_WORKSPACES; ++ws) {
+                    if (!usedWs[ws]) { assigned = ws; break; }
+                }
+                m->activeWs = assigned;
+                usedWs[assigned] = true;
+            }
+        }
+        // Clamp g_wsMonitor entries for disconnected displays back to primary
+        for (int ws = 1; ws <= NUM_WORKSPACES; ++ws) {
+            int vis = visibleMonitorIdxForWs(ws);
+            if (vis >= 0) g_wsMonitor[ws] = vis;
+            else if (g_wsMonitor[ws] < 0 || g_wsMonitor[ws] >= static_cast<int>(g_monitors.size())) {
+                g_wsMonitor[ws] = primIdx;
+            }
+        }
+        g_focusedMonIdx = prevFocusedHmon ? monitorIdxForHmon(prevFocusedHmon) : primIdx;
+    }
+
+    for (const auto& m : g_monitors) {
+        g_wsMonitor[m->activeWs] = m->id;
+    }
+
+    // Pull any floating windows left offscreen by a disconnected monitor back onto primary
+    if (!initial) {
+        RECT primWa = getWorkArea(primIdx);
+        for (auto& [h, mw] : g_wins) {
+            if (!IsWindow(h) || mw.hiddenByWm || !mw.floating) continue;
+            bool visible = false;
+            for (size_t i = 0; i < g_monitors.size(); ++i) {
+                RECT wa = getWorkArea(static_cast<int>(i));
+                if (!(mw.floatRect.right < wa.left + 40 || mw.floatRect.left > wa.right - 40 ||
+                      mw.floatRect.bottom < wa.top + 40 || mw.floatRect.top > wa.bottom - 40)) {
+                    visible = true;
+                    break;
+                }
+            }
+            if (!visible) {
+                int w = std::min(static_cast<int>(mw.floatRect.right - mw.floatRect.left),
+                                 static_cast<int>(primWa.right - primWa.left));
+                int ht = std::min(static_cast<int>(mw.floatRect.bottom - mw.floatRect.top),
+                                  static_cast<int>(primWa.bottom - primWa.top));
+                int cx = (primWa.left + primWa.right) / 2;
+                int cy = (primWa.top + primWa.bottom) / 2;
+                mw.floatRect = { cx - w / 2, cy - ht / 2, cx + w / 2, cy + ht / 2 };
+                setWindowVisualRect(h, mw.floatRect, true);
+            }
+        }
+    }
+    g_geomDirty = true;
 }
 
 static void buildDwindleRects(const std::vector<HWND>& list, const RECT& area,
@@ -2773,6 +3139,7 @@ static void scheduleWindowAnim(HWND hwnd, const RECT& from, const RECT& to,
 }
 
 static void retileWorkspace(int ws, bool allowAnim = true, bool markSwapMove = false) {
+    if (g_paused) return;
     if (ws < 1 || ws > NUM_WORKSPACES) return;
 
     auto& order = g_wsOrder[ws];
@@ -2782,9 +3149,37 @@ static void retileWorkspace(int ws, bool allowAnim = true, bool markSwapMove = f
                it->second.floating || it->second.scratchpad;
     }), order.end());
 
-    if (ws != g_activeWs) return;
+    // Validate monocle target on this workspace
+    if (g_wsMonocle[ws]) {
+        HWND mh = g_wsMonocle[ws];
+        auto mit = g_wins.find(mh);
+        if (!IsWindow(mh) || mit == g_wins.end() || mit->second.workspace != ws ||
+            mit->second.floating || mit->second.scratchpad) {
+            g_wsMonocle[ws] = nullptr;
+        }
+    }
 
-    RECT area = getWorkArea();
+    int monIdx = visibleMonitorIdxForWs(ws);
+    if (monIdx < 0) return;
+
+    RECT area = getWorkArea(monIdx);
+    if (g_wsMonocle[ws]) {
+        HWND mh = g_wsMonocle[ws];
+        auto& mw = g_wins[mh];
+        showWindowForWs(mh);
+        if (!mw.everPlaced || !allowAnim || !g_cfg.animateWindows || g_cfg.animMs <= 0) {
+            g_anims.erase(mh);
+            setWindowVisualRect(mh, area, true);
+            mw.everPlaced = true;
+        } else {
+            RECT cur = getVisualRect(mh);
+            scheduleWindowAnim(mh, cur, area, g_cfg.animMs / 1000.0,
+                               false, false, false, false, markSwapMove);
+        }
+        SetWindowPos(mh, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        return;
+    }
+
     std::unordered_map<HWND, RECT> targets;
     buildDwindleRects(order, area, g_wsSplitBias[ws], targets);
 
@@ -2971,12 +3366,17 @@ static std::string buildStateJson() {
         }
         if (hasAny) occ.push_back(ws);
     }
+    int curWs = activeWs();
+    bool monocleOn = (curWs >= 1 && curWs <= NUM_WORKSPACES && g_wsMonocle[curWs] != nullptr);
     std::string title = (g_focusedHwnd && IsWindow(g_focusedHwnd)) ? getWindowTitleUtf8(g_focusedHwnd) : "";
     if (title.empty()) title = "Desktop";
 
     std::ostringstream ss;
     ss << "{\"type\":\"suprland_state\""
-       << ",\"active\":" << g_activeWs
+       << ",\"active\":" << curWs
+       << ",\"activeMonitor\":" << g_focusedMonIdx
+       << ",\"paused\":" << (g_paused ? "true" : "false")
+       << ",\"monocle\":" << (monocleOn ? "true" : "false")
        << ",\"scratchpadCount\":" << scratchCount
        << ",\"scratchpadVisible\":" << (g_scratchpadVisible ? "true" : "false")
        << ",\"populated\":[";
@@ -2984,11 +3384,25 @@ static std::string buildStateJson() {
         if (i > 0) ss << ",";
         ss << occ[i];
     }
+    ss << "],\"monitors\":[";
+    for (size_t i = 0; i < g_monitors.size(); ++i) {
+        const auto& m = g_monitors[i];
+        if (i > 0) ss << ",";
+        ss << "{\"id\":" << m->id
+           << ",\"active\":" << m->activeWs
+           << ",\"primary\":" << (m->isPrimary ? "true" : "false")
+           << ",\"x\":" << m->rcMonitor.left
+           << ",\"y\":" << m->rcMonitor.top
+           << ",\"w\":" << (m->rcMonitor.right - m->rcMonitor.left)
+           << ",\"h\":" << (m->rcMonitor.bottom - m->rcMonitor.top)
+           << "}";
+    }
     ss << "],\"title\":\"" << jsonEscape(title) << "\"}";
     return ss.str();
 }
 
 static void broadcastState() {
+    updateTrayTooltip();
     std::string json = buildStateJson();
     std::vector<std::shared_ptr<WsClient>> snapshot;
     {
@@ -3230,10 +3644,22 @@ static void focusWindow(HWND hwnd, bool pulse = true) {
     g_focusedHwnd = hwnd;
     auto it = g_wins.find(hwnd);
     if (it != g_wins.end() && !it->second.scratchpad) {
-        g_lastTiledFocus[it->second.workspace] = hwnd;
+        int ws = it->second.workspace;
+        g_lastTiledFocus[ws] = hwnd;
+        int vis = visibleMonitorIdxForWs(ws);
+        if (vis >= 0) g_focusedMonIdx = vis;
+        // Transfer monocle cleanly when focusing a tiled sibling on the same workspace.
+        if (!g_paused && !it->second.floating && g_wsMonocle[ws] && g_wsMonocle[ws] != hwnd) {
+            g_wsMonocle[ws] = hwnd;
+            retileWorkspace(ws, true, false);
+        }
+    } else if (!g_monitors.empty()) {
+        g_focusedMonIdx = monitorIdxForHmon(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
     }
     if (pulse && g_cfg.focusPulse) {
-        g_overlay.triggerPulse(getVisualRect(hwnd));
+        if (GpuOverlay* ov = overlayForMon(g_focusedMonIdx)) {
+            ov->triggerPulse(getVisualRect(hwnd));
+        }
     }
     syncAllOpacities();
     syncAllDwmBorders();
@@ -3241,12 +3667,18 @@ static void focusWindow(HWND hwnd, bool pulse = true) {
 }
 
 static void registerWindow(HWND hwnd, bool initialScan = false) {
+    if (!initialScan && g_paused) return;
     if (!shouldManageWindow(hwnd)) return;
     if (g_wins.find(hwnd) != g_wins.end()) return;
 
     ManagedWin mw;
     mw.hwnd = hwnd;
-    mw.workspace = g_activeWs;
+    if (initialScan && !g_monitors.empty()) {
+        int mIdx = monitorIdxForHmon(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
+        mw.workspace = g_monitors[static_cast<size_t>(mIdx)]->activeWs;
+    } else {
+        mw.workspace = activeWs();
+    }
     mw.floatRect = getVisualRect(hwnd);
     mw.lastRect = mw.floatRect;
 
@@ -3261,7 +3693,7 @@ static void registerWindow(HWND hwnd, bool initialScan = false) {
         } else if (rule.action == "workspace" && rule.arg1 >= 1 && rule.arg1 <= NUM_WORKSPACES) {
             mw.workspace = rule.arg1;
         } else if (rule.action == "size" && rule.arg1 > 100 && rule.arg2 > 100) {
-            RECT wa = getWorkArea();
+            RECT wa = getWorkArea(monitorIdxForWs(mw.workspace));
             int cx = (wa.left + wa.right) / 2;
             int cy = (wa.top + wa.bottom) / 2;
             mw.floatRect = { cx - rule.arg1 / 2, cy - rule.arg2 / 2,
@@ -3284,15 +3716,21 @@ static void registerWindow(HWND hwnd, bool initialScan = false) {
 
     if (!mw.floating) {
         g_wsOrder[mw.workspace].push_back(hwnd);
+        // Opening a new tiled window exits monocle so the user immediately sees the new app.
+        if (!initialScan && g_wsMonocle[mw.workspace]) {
+            g_wsMonocle[mw.workspace] = nullptr;
+        }
     }
 
-    if (mw.workspace != g_activeWs) {
+    if (!isWsVisible(mw.workspace)) {
         hideWindowForWs(hwnd);
     } else if (!mw.floating) {
-        retileWorkspace(g_activeWs, !initialScan, false);
+        retileWorkspace(mw.workspace, !initialScan, false);
     }
-    if (!initialScan && g_cfg.windowBurst && mw.workspace == g_activeWs) {
-        g_overlay.triggerBurst(mw.lastRect, true);
+    if (!initialScan && g_cfg.windowBurst && isWsVisible(mw.workspace)) {
+        if (GpuOverlay* ov = overlayForWs(mw.workspace)) {
+            ov->triggerBurst(mw.lastRect, true);
+        }
     }
     syncWindowOpacity(hwnd);
     broadcastState();
@@ -3306,8 +3744,11 @@ static void unregisterWindow(HWND hwnd) {
     bool wasScratch = it->second.scratchpad;
     RECT lastRect = it->second.lastRect;
     g_wins.erase(it);
-    if (g_cfg.windowBurst && !wasHidden && (ws == g_activeWs || (wasScratch && g_scratchpadVisible))) {
-        g_overlay.triggerBurst(lastRect, false);
+    if (g_wsMonocle[ws] == hwnd) g_wsMonocle[ws] = nullptr;
+    if (g_cfg.windowBurst && !wasHidden && (isWsVisible(ws) || (wasScratch && g_scratchpadVisible))) {
+        if (GpuOverlay* ov = overlayForWs(ws)) {
+            ov->triggerBurst(lastRect, false);
+        }
     }
     g_anims.erase(hwnd);
     applyWindowAlpha(hwnd, 255);
@@ -3324,30 +3765,79 @@ static void unregisterWindow(HWND hwnd) {
     if (g_lastTiledFocus[ws] == hwnd) g_lastTiledFocus[ws] = nullptr;
     if (g_focusedHwnd == hwnd) {
         g_focusedHwnd = !ord.empty() ? ord.back() : nullptr;
-        if (g_focusedHwnd && ws == g_activeWs) focusWindow(g_focusedHwnd, false);
+        if (g_focusedHwnd && isWsVisible(ws)) focusWindow(g_focusedHwnd, false);
     }
 
-    if (ws == g_activeWs) retileWorkspace(ws, true, false);
+    if (isWsVisible(ws)) retileWorkspace(ws, true, false);
     broadcastState();
+}
+
+static HWND bestFocusWindowForWs(int ws) {
+    if (g_lastTiledFocus[ws] && IsWindow(g_lastTiledFocus[ws]) &&
+        g_wins.count(g_lastTiledFocus[ws]) &&
+        g_wins[g_lastTiledFocus[ws]].workspace == ws &&
+        !g_wins[g_lastTiledFocus[ws]].hiddenByWm) {
+        return g_lastTiledFocus[ws];
+    }
+    auto& ord = g_wsOrder[ws];
+    for (HWND h : ord) {
+        if (IsWindow(h) && g_wins.count(h) && !g_wins[h].hiddenByWm) return h;
+    }
+    for (auto& [h, mw] : g_wins) {
+        if (IsWindow(h) && !mw.scratchpad && mw.workspace == ws && !mw.hiddenByWm) return h;
+    }
+    return nullptr;
+}
+
+static void focusMonitorIdx(int monIdx) {
+    if (g_monitors.empty()) return;
+    int idx = std::clamp(monIdx, 0, static_cast<int>(g_monitors.size()) - 1);
+    g_focusedMonIdx = idx;
+    int ws = g_monitors[static_cast<size_t>(idx)]->activeWs;
+    HWND toFocus = bestFocusWindowForWs(ws);
+    if (toFocus) {
+        focusWindow(toFocus, true);
+    } else {
+        g_focusedHwnd = nullptr;
+        broadcastState();
+    }
 }
 
 static void switchWorkspace(int targetWs, HWND followWin = nullptr) {
     if (targetWs < 1 || targetWs > NUM_WORKSPACES) return;
-    if (targetWs == g_activeWs && !followWin) return;
+    if (g_monitors.empty()) return;
 
-    int oldWs = g_activeWs;
+    // Shared 1..9 pool invariant: if targetWs is already visible on another monitor,
+    // focus that monitor (or place followWin directly onto it) rather than duplicating targetWs.
+    int visIdx = visibleMonitorIdxForWs(targetWs);
+    if (visIdx >= 0) {
+        if (!followWin) {
+            focusMonitorIdx(visIdx);
+            return;
+        }
+        g_focusedMonIdx = visIdx;
+        showWindowForWs(followWin);
+        retileWorkspace(targetWs, true, true);
+        focusWindow(followWin, true);
+        return;
+    }
+
+    int monIdx = std::clamp(g_focusedMonIdx, 0, static_cast<int>(g_monitors.size()) - 1);
+    auto& mon = g_monitors[static_cast<size_t>(monIdx)];
+    int oldWs = mon->activeWs;
+    if (targetWs == oldWs && !followWin) return;
+
     int dir = (targetWs > oldWs) ? 1 : -1;
-    RECT wa = getWorkArea();
-    int monW = g_overlay.width;
-    int monH = g_overlay.height;
+    RECT wa = getWorkArea(monIdx);
+    int monW = static_cast<int>(mon->rcMonitor.right - mon->rcMonitor.left);
+    int monH = static_cast<int>(mon->rcMonitor.bottom - mon->rcMonitor.top);
 
-    bool useAnim  = (g_cfg.wsAnim != "none" && g_cfg.wsAnimMs > 0 && oldWs != targetWs);
+    bool useAnim  = (!g_paused && g_cfg.wsAnim != "none" && g_cfg.wsAnimMs > 0 && oldWs != targetWs);
     bool doFade   = (g_cfg.wsAnim == "fade" || g_cfg.wsAnim == "slidefade");
     bool doSlideX = (g_cfg.wsAnim == "slide" || g_cfg.wsAnim == "slidefade");
     bool doSlideY = (g_cfg.wsAnim == "slidevert");
     double dur = g_cfg.wsAnimMs / 1000.0;
 
-    // Pure slide pushes fully past monitor edge; slidefade slides 35% while fading to 0, then SW_HIDE
     int slideDistX = doFade ? static_cast<int>(monW * 0.35f) : (monW + 40);
     int slideDistY = doFade ? static_cast<int>(monH * 0.30f) : (monH + 40);
 
@@ -3369,10 +3859,13 @@ static void switchWorkspace(int targetWs, HWND followWin = nullptr) {
         }
     }
 
-    g_activeWs = targetWs;
-    if (oldWs != targetWs) g_overlay.triggerWorkspaceHud(oldWs, targetWs);
+    mon->activeWs = targetWs;
+    g_wsMonitor[targetWs] = monIdx;
+    if (oldWs != targetWs && mon->overlay) {
+        mon->overlay->triggerWorkspaceHud(oldWs, targetWs);
+    }
 
-    // 2. Compute target tiled rects for targetWs
+    // 2. Compute target tiled rects for targetWs on this monitor
     auto& newOrd = g_wsOrder[targetWs];
     newOrd.erase(std::remove_if(newOrd.begin(), newOrd.end(), [&](HWND h) {
         auto it = g_wins.find(h);
@@ -3381,12 +3874,17 @@ static void switchWorkspace(int targetWs, HWND followWin = nullptr) {
     }), newOrd.end());
 
     std::unordered_map<HWND, RECT> dstRects;
-    buildDwindleRects(newOrd, wa, g_wsSplitBias[targetWs], dstRects);
+    if (g_wsMonocle[targetWs] && IsWindow(g_wsMonocle[targetWs])) {
+        dstRects[g_wsMonocle[targetWs]] = wa;
+    } else {
+        g_wsMonocle[targetWs] = nullptr;
+        buildDwindleRects(newOrd, wa, g_wsSplitBias[targetWs], dstRects);
+    }
 
     // 3. Unhide & slide/fade in target workspace windows
     for (auto& [h, mw] : g_wins) {
         if (!IsWindow(h) || mw.scratchpad || mw.workspace != targetWs) continue;
-        g_anims.erase(h); // Cancel any pending hide animation if switching back fast!
+        g_anims.erase(h);
 
         auto dit = dstRects.find(h);
         RECT dst = mw.floating ? mw.floatRect : (dit != dstRects.end() ? dit->second : getVisualRect(h));
@@ -3406,7 +3904,7 @@ static void switchWorkspace(int targetWs, HWND followWin = nullptr) {
             if (doSlideY) OffsetRect(&start, 0, dir * slideDistY);
 
             if (doFade) {
-                applyWindowAlpha(h, 5); // Near-invisible before showing to avoid flash
+                applyWindowAlpha(h, 5);
                 showWindowForWs(h);
                 setWindowVisualRect(h, start, true);
             } else {
@@ -3421,17 +3919,7 @@ static void switchWorkspace(int targetWs, HWND followWin = nullptr) {
     // 4. Focus the right window in the new workspace
     HWND toFocus = followWin;
     if (!toFocus || !IsWindow(toFocus)) {
-        if (g_lastTiledFocus[targetWs] && IsWindow(g_lastTiledFocus[targetWs]) &&
-            g_wins.count(g_lastTiledFocus[targetWs]) &&
-            g_wins[g_lastTiledFocus[targetWs]].workspace == targetWs) {
-            toFocus = g_lastTiledFocus[targetWs];
-        } else if (!newOrd.empty()) {
-            toFocus = newOrd.front();
-        } else {
-            for (auto& [h, mw] : g_wins) {
-                if (IsWindow(h) && !mw.scratchpad && mw.workspace == targetWs) { toFocus = h; break; }
-            }
-        }
+        toFocus = bestFocusWindowForWs(targetWs);
     }
 
     if (toFocus) {
@@ -3454,6 +3942,7 @@ static void moveActiveToWorkspace(int targetWs) {
     int oldWs = it->second.workspace;
     if (oldWs == targetWs && !it->second.scratchpad) return;
 
+    if (g_wsMonocle[oldWs] == h) g_wsMonocle[oldWs] = nullptr;
     auto& oldOrd = g_wsOrder[oldWs];
     oldOrd.erase(std::remove(oldOrd.begin(), oldOrd.end(), h), oldOrd.end());
 
@@ -3461,26 +3950,129 @@ static void moveActiveToWorkspace(int targetWs) {
     it->second.workspace = targetWs;
     if (!it->second.floating) {
         g_wsOrder[targetWs].push_back(h);
+        if (g_wsMonocle[targetWs]) g_wsMonocle[targetWs] = nullptr;
+    } else {
+        // Re-center floating window onto target monitor's work area when moving across monitors
+        int oldMon = monitorIdxForWs(oldWs);
+        int dstMon = monitorIdxForWs(targetWs);
+        if (oldMon != dstMon) {
+            RECT dstWa = getWorkArea(dstMon);
+            int w = std::min(static_cast<int>(it->second.floatRect.right - it->second.floatRect.left),
+                             static_cast<int>(dstWa.right - dstWa.left));
+            int ht = std::min(static_cast<int>(it->second.floatRect.bottom - it->second.floatRect.top),
+                              static_cast<int>(dstWa.bottom - dstWa.top));
+            int cx = (dstWa.left + dstWa.right) / 2;
+            int cy = (dstWa.top + dstWa.bottom) / 2;
+            it->second.floatRect = { cx - w / 2, cy - ht / 2, cx + w / 2, cy + ht / 2 };
+            setWindowVisualRect(h, it->second.floatRect, true);
+        }
     }
 
+    if (isWsVisible(oldWs) && oldWs != targetWs) {
+        retileWorkspace(oldWs, true, false);
+    }
     switchWorkspace(targetWs, h);
 }
 
-static HWND findNeighbor(HWND from, const std::string& dir) {
+static int findMonitorInDir(int fromMonIdx, const std::string& dir) {
+    if (g_monitors.size() <= 1) return fromMonIdx;
+    int n = static_cast<int>(g_monitors.size());
+    int cur = std::clamp(fromMonIdx, 0, n - 1);
+    if (dir == "next") return (cur + 1) % n;
+    if (dir == "prev") return (cur - 1 + n) % n;
+
+    const RECT& fr = g_monitors[static_cast<size_t>(cur)]->rcMonitor;
+    double fcx = (fr.left + fr.right) * 0.5;
+    double fcy = (fr.top + fr.bottom) * 0.5;
+    int best = -1;
+    double bestScore = 1e18;
+    for (int i = 0; i < n; ++i) {
+        if (i == cur) continue;
+        const RECT& r = g_monitors[static_cast<size_t>(i)]->rcMonitor;
+        double dx = (r.left + r.right) * 0.5 - fcx;
+        double dy = (r.top + r.bottom) * 0.5 - fcy;
+        bool ok = false;
+        double primary = 0.0, perp = 0.0;
+        if (dir == "l")      { ok = dx < -10.0; primary = -dx; perp = std::abs(dy); }
+        else if (dir == "r") { ok = dx >  10.0; primary =  dx; perp = std::abs(dy); }
+        else if (dir == "u") { ok = dy < -10.0; primary = -dy; perp = std::abs(dx); }
+        else if (dir == "d") { ok = dy >  10.0; primary =  dy; perp = std::abs(dx); }
+        if (ok) {
+            double score = primary + perp * 2.0;
+            if (score < bestScore) { bestScore = score; best = i; }
+        }
+    }
+    return best >= 0 ? best : cur;
+}
+
+static void focusMonitorDir(const std::string& dir) {
+    int target = findMonitorInDir(g_focusedMonIdx, dir);
+    if (target != g_focusedMonIdx || !g_focusedHwnd) {
+        focusMonitorIdx(target);
+    }
+}
+
+static void moveActiveToMonitorDir(const std::string& dir) {
+    if (g_monitors.size() <= 1) return;
+    int dstMon = findMonitorInDir(g_focusedMonIdx, dir);
+    if (dstMon == g_focusedMonIdx) return;
+    int targetWs = g_monitors[static_cast<size_t>(dstMon)]->activeWs;
+    moveActiveToWorkspace(targetWs);
+}
+
+static void toggleMonocle() {
+    if (g_paused) return;
+    HWND h = g_focusedHwnd ? g_focusedHwnd : GetForegroundWindow();
+    if (!h) return;
+    if (g_wins.find(h) == g_wins.end()) registerWindow(h);
+    auto it = g_wins.find(h);
+    if (it == g_wins.end() || it->second.floating || it->second.scratchpad) return;
+
+    int ws = it->second.workspace;
+    g_wsMonocle[ws] = (g_wsMonocle[ws] == h) ? nullptr : h;
+    retileWorkspace(ws, true, false);
+    focusWindow(h, true);
+}
+
+static void togglePause() {
+    g_paused = !g_paused;
+    if (g_paused) {
+        // Complete/cancel pending hide animations cleanly so nothing stays stuck mid-transition
+        for (auto& [h, a] : g_anims) {
+            if (IsWindow(h)) {
+                if (a.hideOnEnd) {
+                    hideWindowForWs(h);
+                    applyWindowAlpha(h, 255);
+                } else {
+                    setWindowVisualRect(h, a.end, false);
+                    syncWindowOpacity(h);
+                }
+            }
+        }
+        g_anims.clear();
+    } else {
+        for (const auto& m : g_monitors) {
+            retileWorkspace(m->activeWs, true, false);
+        }
+    }
+    g_geomDirty = true;
+    broadcastState();
+}
+
+static HWND findNeighbor(HWND from, const std::string& dir, bool allowCrossMonitor = false) {
     if (!from) return nullptr;
     RECT fr = getVisualRect(from);
     double fcx = (fr.left + fr.right) * 0.5;
     double fcy = (fr.top + fr.bottom) * 0.5;
+    int curWs = activeWs();
 
     HWND best = nullptr;
     double bestScore = 1e18;
-    for (HWND h : g_wsOrder[g_activeWs]) {
+    for (HWND h : g_wsOrder[curWs]) {
         if (h == from || !IsWindow(h)) continue;
         RECT r = getVisualRect(h);
-        double cx = (r.left + r.right) * 0.5;
-        double cy = (r.top + r.bottom) * 0.5;
-        double dx = cx - fcx;
-        double dy = cy - fcy;
+        double dx = (r.left + r.right) * 0.5 - fcx;
+        double dy = (r.top + r.bottom) * 0.5 - fcy;
 
         bool ok = false;
         double primary = 0, perp = 0;
@@ -3494,27 +4086,41 @@ static HWND findNeighbor(HWND from, const std::string& dir) {
             if (score < bestScore) { bestScore = score; best = h; }
         }
     }
+
+    if (!best && allowCrossMonitor && g_monitors.size() > 1) {
+        int dstMon = findMonitorInDir(g_focusedMonIdx, dir);
+        if (dstMon != g_focusedMonIdx) {
+            int dstWs = g_monitors[static_cast<size_t>(dstMon)]->activeWs;
+            best = bestFocusWindowForWs(dstWs);
+            if (!best) focusMonitorIdx(dstMon);
+        }
+    }
     return best;
 }
 
 static void focusDirection(const std::string& dir) {
     HWND cur = g_focusedHwnd ? g_focusedHwnd : GetForegroundWindow();
-    HWND nb = findNeighbor(cur, dir);
+    HWND nb = findNeighbor(cur, dir, true);
     if (nb) focusWindow(nb, true);
 }
 
 static void swapDirection(const std::string& dir) {
+    if (g_paused) return;
+    int ws = activeWs();
     HWND cur = g_focusedHwnd ? g_focusedHwnd : GetForegroundWindow();
-    HWND nb = findNeighbor(cur, dir);
+    HWND nb = findNeighbor(cur, dir, false);
     if (!cur || !nb) return;
 
-    auto& ord = g_wsOrder[g_activeWs];
+    auto& ord = g_wsOrder[ws];
     auto it1 = std::find(ord.begin(), ord.end(), cur);
     auto it2 = std::find(ord.begin(), ord.end(), nb);
     if (it1 != ord.end() && it2 != ord.end()) {
         std::iter_swap(it1, it2);
-        retileWorkspace(g_activeWs, true, true);
-        if (g_cfg.focusPulse) g_overlay.triggerPulse(getVisualRect(cur));
+        if (g_wsMonocle[ws]) g_wsMonocle[ws] = nullptr;
+        retileWorkspace(ws, true, true);
+        if (g_cfg.focusPulse) {
+            if (GpuOverlay* ov = overlayForWs(ws)) ov->triggerPulse(getVisualRect(cur));
+        }
     }
 }
 
@@ -3525,11 +4131,13 @@ static void toggleFloating() {
     auto it = g_wins.find(h);
     if (it == g_wins.end() || it->second.scratchpad) return;
 
+    int ws = it->second.workspace;
     it->second.floating = !it->second.floating;
-    auto& ord = g_wsOrder[it->second.workspace];
+    auto& ord = g_wsOrder[ws];
     if (it->second.floating) {
+        if (g_wsMonocle[ws] == h) g_wsMonocle[ws] = nullptr;
         ord.erase(std::remove(ord.begin(), ord.end(), h), ord.end());
-        RECT wa = getWorkArea();
+        RECT wa = getWorkArea(monitorIdxForWs(ws));
         if (!it->second.hasSizeRule) {
             int w = std::min(1000, static_cast<int>((wa.right - wa.left) * 0.65));
             int height = std::min(680, static_cast<int>((wa.bottom - wa.top) * 0.68));
@@ -3541,8 +4149,9 @@ static void toggleFloating() {
         SetWindowPos(h, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
     } else {
         ord.push_back(h);
+        if (g_wsMonocle[ws]) g_wsMonocle[ws] = nullptr;
     }
-    retileWorkspace(g_activeWs, true, true);
+    retileWorkspace(ws, true, true);
     focusWindow(h, true);
 }
 
@@ -3554,13 +4163,16 @@ static void toggleMoveScratchpad() {
     if (it == g_wins.end()) return;
 
     g_anims.erase(h);
+    int curWs = activeWs();
     if (!it->second.scratchpad) {
-        auto& ord = g_wsOrder[it->second.workspace];
+        int oldWs = it->second.workspace;
+        if (g_wsMonocle[oldWs] == h) g_wsMonocle[oldWs] = nullptr;
+        auto& ord = g_wsOrder[oldWs];
         ord.erase(std::remove(ord.begin(), ord.end(), h), ord.end());
         it->second.scratchpad = true;
         it->second.floating = true;
         if (!it->second.hasSizeRule) {
-            RECT wa = getWorkArea();
+            RECT wa = getWorkArea(monitorIdxForWs(oldWs));
             int w = static_cast<int>((wa.right - wa.left) * 0.72);
             int height = static_cast<int>((wa.bottom - wa.top) * 0.72);
             int cx = (wa.left + wa.right) / 2;
@@ -3570,15 +4182,16 @@ static void toggleMoveScratchpad() {
         hideWindowForWs(h);
         applyWindowAlpha(h, 255);
         g_scratchpadVisible = false;
-        retileWorkspace(g_activeWs, true, false);
+        retileWorkspace(oldWs, true, false);
     } else {
         it->second.scratchpad = false;
         it->second.floating = false;
-        it->second.workspace = g_activeWs;
+        it->second.workspace = curWs;
+        if (g_wsMonocle[curWs]) g_wsMonocle[curWs] = nullptr;
         showWindowForWs(h);
         syncWindowOpacity(h);
-        g_wsOrder[g_activeWs].push_back(h);
-        retileWorkspace(g_activeWs, true, true);
+        g_wsOrder[curWs].push_back(h);
+        retileWorkspace(curWs, true, true);
         focusWindow(h, true);
     }
     broadcastState();
@@ -3613,21 +4226,86 @@ static void reloadConfigLive() {
         if (IsWindow(h)) applyDwmEyecandy(h);
     }
     g_geomDirty = true;
-    retileWorkspace(g_activeWs, true, false);
+    for (const auto& m : g_monitors) {
+        retileWorkspace(m->activeWs, true, false);
+    }
     syncAllOpacities();
     syncAllDwmBorders(true);
     if (g_focusedHwnd && IsWindow(g_focusedHwnd)) {
-        g_overlay.triggerPulse(getVisualRect(g_focusedHwnd));
+        if (GpuOverlay* ov = overlayForMon(g_focusedMonIdx)) {
+            ov->triggerPulse(getVisualRect(g_focusedHwnd));
+        }
     }
+    broadcastState();
 }
 
 static void cleanExit() {
     g_running = false;
     g_anims.clear();
+    removeTrayIcon();
     unhideAllWindows();
     removeIpcTokenFile();
     g_cleanedUp = true;
     PostQuitMessage(0);
+}
+
+static void applyThemeLiveFromTray(const std::string& name) {
+    applyThemePreset(g_cfg, name);
+    ++g_cfgVersion;
+    syncAllDwmBorders(true);
+    if (g_focusedHwnd && IsWindow(g_focusedHwnd)) {
+        if (GpuOverlay* ov = overlayForMon(g_focusedMonIdx)) {
+            ov->triggerPulse(getVisualRect(g_focusedHwnd));
+        }
+    }
+    g_geomDirty = true;
+}
+
+static void openConfigInEditor() {
+    std::string target = g_cfg.loadedPath;
+    if (target.empty()) {
+        wchar_t buf[MAX_PATH]{};
+        if (GetEnvironmentVariableW(L"LOCALAPPDATA", buf, MAX_PATH) > 0) {
+            fs::path p = fs::path(buf) / L"Suprland" / L"suprland.conf";
+            ShellExecuteW(nullptr, L"open", p.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+            return;
+        }
+        return;
+    }
+    ShellExecuteW(nullptr, L"open", utf8ToWide(target).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
+
+static void showTrayMenu(HWND hwnd) {
+    HMENU menu = CreatePopupMenu();
+    if (!menu) return;
+
+    AppendMenuW(menu, MF_STRING | (g_paused ? MF_CHECKED : MF_UNCHECKED),
+                ID_TRAY_PAUSE, g_paused ? L"Resume Tiling\tAlt+P" : L"Pause Tiling\tAlt+P");
+
+    HMENU themeMenu = CreatePopupMenu();
+    if (themeMenu) {
+        static const wchar_t* kLabels[6] = {
+            L"Peach Neon", L"Catppuccin", L"Tokyo Night", L"Cyberpunk", L"Nord", L"Mono"
+        };
+        for (int i = 0; i < 6; ++i) {
+            AppendMenuW(themeMenu, MF_STRING, ID_TRAY_THEME_BASE + i, kLabels[i]);
+        }
+        AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(themeMenu), L"Theme (Live)");
+    }
+
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING, ID_TRAY_OPEN_CONF, L"Open Config (suprland.conf)");
+    AppendMenuW(menu, MF_STRING, ID_TRAY_RELOAD, L"Reload Config\tAlt+R");
+    AppendMenuW(menu, MF_STRING, ID_TRAY_RECOVER, L"Recover Hidden Windows");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING, ID_TRAY_EXIT, L"Exit s\uA4F5prland\tAlt+Shift+E");
+
+    POINT pt{};
+    GetCursorPos(&pt);
+    SetForegroundWindow(hwnd);
+    TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | TPM_LEFTALIGN, pt.x, pt.y, 0, hwnd, nullptr);
+    PostMessageW(hwnd, WM_NULL, 0, 0);
+    DestroyMenu(menu);
 }
 
 static std::string executeAction(std::string action, std::string args) {
@@ -3654,21 +4332,33 @@ static std::string executeAction(std::string action, std::string args) {
         swapDirection(toLowerA(args));
     } else if (action == "splitratio") {
         try {
+            int ws = activeWs();
+            int monIdx = monitorIdxForWs(ws);
             float d = std::stof(args);
-            g_wsSplitBias[g_activeWs] = std::clamp(g_wsSplitBias[g_activeWs] + d, -0.32f, 0.32f);
-            retileWorkspace(g_activeWs, true, false);
-            if (g_cfg.splitHud && g_wsOrder[g_activeWs].size() >= 2) {
-                RECT wa = getWorkArea();
+            g_wsSplitBias[ws] = std::clamp(g_wsSplitBias[ws] + d, -0.32f, 0.32f);
+            retileWorkspace(ws, true, false);
+            if (g_cfg.splitHud && g_wsOrder[ws].size() >= 2 && !g_wsMonocle[ws]) {
+                RECT wa = getWorkArea(monIdx);
                 int w = wa.right - wa.left;
                 int h = wa.bottom - wa.top;
                 bool vertical = (w >= h);
-                float ratio = std::clamp(0.5f + g_wsSplitBias[g_activeWs], 0.18f, 0.82f);
+                float ratio = std::clamp(0.5f + g_wsSplitBias[ws], 0.18f, 0.82f);
                 float splitPos = vertical
                                      ? (static_cast<float>(wa.left) + static_cast<float>(w - g_cfg.gapsIn) * ratio + static_cast<float>(g_cfg.gapsIn) * 0.5f)
                                      : (static_cast<float>(wa.top) + static_cast<float>(h - g_cfg.gapsIn) * ratio + static_cast<float>(g_cfg.gapsIn) * 0.5f);
-                g_overlay.triggerSplitHud(wa, vertical, splitPos, ratio);
+                if (GpuOverlay* ov = overlayForMon(monIdx)) {
+                    ov->triggerSplitHud(wa, vertical, splitPos, ratio);
+                }
             }
         } catch (...) {}
+    } else if (action == "focusmonitor") {
+        focusMonitorDir(args.empty() ? "next" : toLowerA(args));
+    } else if (action == "movetomonitor") {
+        moveActiveToMonitorDir(args.empty() ? "next" : toLowerA(args));
+    } else if (action == "togglemonocle" || action == "monocle") {
+        toggleMonocle();
+    } else if (action == "togglepause" || action == "pause") {
+        togglePause();
     } else if (action == "togglefloating") {
         toggleFloating();
     } else if (action == "movetospecial") {
@@ -3677,7 +4367,7 @@ static std::string executeAction(std::string action, std::string args) {
         toggleShowScratchpad();
     } else if (action == "killactive") {
         HWND h = g_focusedHwnd ? g_focusedHwnd : GetForegroundWindow();
-        if (h && h != g_overlay.hwnd && h != g_msgHwnd) PostMessageW(h, WM_CLOSE, 0, 0);
+        if (h && !isOverlayHwnd(h) && h != g_msgHwnd) PostMessageW(h, WM_CLOSE, 0, 0);
     } else if (action == "reload") {
         reloadConfigLive();
     } else if (action == "exit") {
@@ -3722,13 +4412,13 @@ static LRESULT CALLBACK LowLevelKeyboardProc(int nCode, WPARAM wParam, LPARAM lP
 static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
                                   LONG idObject, LONG idChild, DWORD, DWORD) {
     if (idObject != OBJID_WINDOW || idChild != CHILDID_SELF || !hwnd) return;
-    if (hwnd == g_overlay.hwnd || hwnd == g_msgHwnd) return;
+    if (isOverlayHwnd(hwnd) || hwnd == g_msgHwnd) return;
 
     switch (event) {
         case EVENT_SYSTEM_MOVESIZESTART: {
             g_geomDirty = true;
             HWND root = GetAncestor(hwnd, GA_ROOT);
-            if (root && root != g_overlay.hwnd && root != g_msgHwnd && g_wins.count(root)) {
+            if (root && !isOverlayHwnd(root) && root != g_msgHwnd && g_wins.count(root)) {
                 g_dragHwnd = root;
                 g_dragStartRect = getVisualRect(root);
                 g_dragIsResize = false;
@@ -3772,24 +4462,34 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
             if (root) {
                 auto it = g_wins.find(root);
                 if (it != g_wins.end() && !it->second.hiddenByWm) {
-                    if (it->second.floating || it->second.scratchpad) {
+                    if (it->second.floating || it->second.scratchpad || g_paused) {
                         it->second.floatRect = getVisualRect(root);
-                    } else if (it->second.workspace == g_activeWs) {
+                    } else if (isWsVisible(it->second.workspace)) {
+                        int ws = it->second.workspace;
                         POINT pt{};
                         GetCursorPos(&pt);
-                        auto& ord = g_wsOrder[g_activeWs];
-                        HWND targetSwap = nullptr;
-                        for (HWND other : ord) {
-                            if (other == root) continue;
-                            RECT r = getVisualRect(other);
-                            if (PtInRect(&r, pt)) { targetSwap = other; break; }
+                        int dropMon = monitorIdxForHmon(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST));
+                        int dropWs = g_monitors.empty() ? ws : g_monitors[static_cast<size_t>(dropMon)]->activeWs;
+                        if (dropWs != ws) {
+                            // Dragged window onto another monitor: move it there
+                            g_focusedHwnd = root;
+                            moveActiveToWorkspace(dropWs);
+                        } else {
+                            auto& ord = g_wsOrder[ws];
+                            HWND targetSwap = nullptr;
+                            for (HWND other : ord) {
+                                if (other == root) continue;
+                                RECT r = getVisualRect(other);
+                                if (PtInRect(&r, pt)) { targetSwap = other; break; }
+                            }
+                            if (targetSwap) {
+                                auto i1 = std::find(ord.begin(), ord.end(), root);
+                                auto i2 = std::find(ord.begin(), ord.end(), targetSwap);
+                                if (i1 != ord.end() && i2 != ord.end()) std::iter_swap(i1, i2);
+                                if (g_wsMonocle[ws]) g_wsMonocle[ws] = nullptr;
+                            }
+                            retileWorkspace(ws, true, true);
                         }
-                        if (targetSwap) {
-                            auto i1 = std::find(ord.begin(), ord.end(), root);
-                            auto i2 = std::find(ord.begin(), ord.end(), targetSwap);
-                            if (i1 != ord.end() && i2 != ord.end()) std::iter_swap(i1, i2);
-                        }
-                        retileWorkspace(g_activeWs, true, true);
                     }
                 }
             }
@@ -3801,13 +4501,32 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
             if (root && g_wins.count(root) && !g_wins[root].hiddenByWm) {
                 bool changed = (g_focusedHwnd != root);
                 g_focusedHwnd = root;
-                if (!g_wins[root].scratchpad) g_lastTiledFocus[g_wins[root].workspace] = root;
-                if (changed && g_cfg.focusPulse) g_overlay.triggerPulse(getVisualRect(root));
+                auto& mw = g_wins[root];
+                if (!mw.scratchpad) {
+                    int ws = mw.workspace;
+                    g_lastTiledFocus[ws] = root;
+                    int vis = visibleMonitorIdxForWs(ws);
+                    if (vis >= 0) g_focusedMonIdx = vis;
+                    if (!g_paused && !mw.floating && g_wsMonocle[ws] && g_wsMonocle[ws] != root) {
+                        g_wsMonocle[ws] = root;
+                        retileWorkspace(ws, true, false);
+                    }
+                } else if (!g_monitors.empty()) {
+                    g_focusedMonIdx = monitorIdxForHmon(MonitorFromWindow(root, MONITOR_DEFAULTTONEAREST));
+                }
+                if (changed && g_cfg.focusPulse) {
+                    if (GpuOverlay* ov = overlayForMon(g_focusedMonIdx)) {
+                        ov->triggerPulse(getVisualRect(root));
+                    }
+                }
                 syncAllOpacities();
                 syncAllDwmBorders();
                 broadcastState();
             } else {
                 g_focusedHwnd = root;
+                if (root && !g_monitors.empty()) {
+                    g_focusedMonIdx = monitorIdxForHmon(MonitorFromWindow(root, MONITOR_DEFAULTTONEAREST));
+                }
                 syncAllOpacities();
                 syncAllDwmBorders();
                 broadcastState();
@@ -3822,20 +4541,22 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
                 if (it->second.hiddenByWm) {
                     // Window was shown externally (e.g., tray icon / deep link): keep WM state in sync.
                     it->second.hiddenByWm = false;
-                    if (!it->second.scratchpad && it->second.workspace != g_activeWs) {
+                    int curWs = activeWs();
+                    if (!it->second.scratchpad && !isWsVisible(it->second.workspace)) {
                         auto& oldOrd = g_wsOrder[it->second.workspace];
                         oldOrd.erase(std::remove(oldOrd.begin(), oldOrd.end(), hwnd), oldOrd.end());
-                        it->second.workspace = g_activeWs;
+                        it->second.workspace = curWs;
                         if (!it->second.floating) {
-                            g_wsOrder[g_activeWs].push_back(hwnd);
-                            retileWorkspace(g_activeWs, true, false);
+                            g_wsOrder[curWs].push_back(hwnd);
+                            if (g_wsMonocle[curWs]) g_wsMonocle[curWs] = nullptr;
+                            retileWorkspace(curWs, true, false);
                         }
                     }
                     syncWindowOpacity(hwnd);
                     persistHiddenWindows();
                     broadcastState();
                 }
-            } else if (shouldManageWindow(hwnd)) {
+            } else if (!g_paused && shouldManageWindow(hwnd)) {
                 registerWindow(hwnd, false);
             }
             break;
@@ -3861,13 +4582,45 @@ static void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
 }
 
 static LRESULT CALLBACK MsgWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    if (g_msgTaskbarCreated != 0 && m == g_msgTaskbarCreated) {
+        g_trayAdded = false;
+        addTrayIcon(h);
+        return 0;
+    }
     if (m == WM_CLOSE) {
         cleanExit();
         return 0;
     }
+    if (m == WM_APP_TRAY) {
+        UINT ev = LOWORD(l);
+        if (ev == WM_RBUTTONUP || ev == WM_CONTEXTMENU || ev == WM_LBUTTONDBLCLK) {
+            showTrayMenu(h);
+        }
+        return 0;
+    }
+    if (m == WM_COMMAND) {
+        UINT cmd = LOWORD(w);
+        if (cmd == ID_TRAY_PAUSE) togglePause();
+        else if (cmd == ID_TRAY_OPEN_CONF) openConfigInEditor();
+        else if (cmd == ID_TRAY_RELOAD) reloadConfigLive();
+        else if (cmd == ID_TRAY_RECOVER) {
+            unhideAllWindows();
+            broadcastState();
+        } else if (cmd == ID_TRAY_EXIT) cleanExit();
+        else if (cmd >= ID_TRAY_THEME_BASE && cmd < ID_TRAY_THEME_BASE + 6) {
+            static const char* kThemes[6] = {
+                "peach-neon", "catppuccin", "tokyo", "cyberpunk", "nord", "mono"
+            };
+            applyThemeLiveFromTray(kThemes[cmd - ID_TRAY_THEME_BASE]);
+        }
+        return 0;
+    }
     if (m == WM_DISPLAYCHANGE || m == WM_DPICHANGED || m == WM_APP_DISPLAYCHANGE) {
-        g_overlay.resizeToPrimaryMonitor();
-        retileWorkspace(g_activeWs, false, false);
+        syncMonitors(g_hInstRef, false);
+        for (const auto& mon : g_monitors) {
+            retileWorkspace(mon->activeWs, false, false);
+        }
+        broadcastState();
         return 0;
     }
     if (m == WM_APP_BIND) {
@@ -3914,7 +4667,9 @@ static LRESULT CALLBACK MsgWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             }
 
             std::string normAct = toLowerA(trim(act));
-            bool isAllowedUnauth = (normAct == "status" || normAct == "hello" || normAct == "workspace");
+            bool isAllowedUnauth = (normAct == "status" || normAct == "hello" ||
+                                    normAct == "workspace" || normAct == "focus" ||
+                                    normAct == "focusmonitor");
             std::string reply;
             if (!cmd.authenticated && !isAllowedUnauth) {
                 reply = "{\"ok\":false,\"error\":\"unauthorized\"}";
@@ -4000,11 +4755,6 @@ static void tickOverlayAndWatchdog() {
     bool occupied[NUM_WORKSPACES + 1]{};
     bool hasVisibleScratch = false;
     static std::vector<RECT> s_inactiveRects;
-    s_inactiveRects.clear();
-
-    OverlayFrameInput in;
-    in.activeWs = g_activeWs;
-    in.occupied = occupied;
 
     HWND active = g_dragHwnd ? g_dragHwnd : g_focusedHwnd;
     double now = nowSeconds();
@@ -4023,66 +4773,88 @@ static void tickOverlayAndWatchdog() {
         if (!mw.scratchpad && mw.workspace >= 1 && mw.workspace <= NUM_WORKSPACES) {
             occupied[mw.workspace] = true;
         }
-        bool visibleOnCurrent = !mw.hiddenByWm && IsWindowVisible(h) && !IsIconic(h) &&
-                                (mw.workspace == g_activeWs || (mw.scratchpad && g_scratchpadVisible));
-        if (!visibleOnCurrent) continue;
-
+        bool visibleAnywhere = !mw.hiddenByWm && IsWindowVisible(h) && !IsIconic(h) &&
+                               (isWsVisible(mw.workspace) || (mw.scratchpad && g_scratchpadVisible));
+        if (!visibleAnywhere) continue;
         if (refreshGeom && g_anims.find(h) == g_anims.end()) {
             mw.lastRect = getVisualRect(h);
         }
         if (mw.scratchpad) hasVisibleScratch = true;
-
-        if (h != active && g_cfg.inactiveBorders) {
-            s_inactiveRects.push_back(mw.lastRect);
-        }
     }
 
-    in.inactiveRects = &s_inactiveRects;
-    in.scratchpadVisible = g_scratchpadVisible && hasVisibleScratch;
+    int activeMonIdx = (active && IsWindow(active)) ? monitorIdxForWindow(active) : g_focusedMonIdx;
+    bool anyNeedsFrames = false;
 
-    if (active && IsWindow(active) && IsWindowVisible(active) && !IsIconic(active) &&
-        !g_activeIsFullscreen) {
-        auto it = g_wins.find(active);
-        bool onCurrent = (it != g_wins.end() &&
-                          !it->second.hiddenByWm &&
-                          (it->second.workspace == g_activeWs ||
-                           (it->second.scratchpad && g_scratchpadVisible)));
-        if (onCurrent) {
-            in.targetBorder = it->second.lastRect;
-            in.snapBorder = (active == g_dragHwnd) || (g_anims.find(active) != g_anims.end());
-            in.isMovingHighlight = (active == g_dragHwnd && !g_dragIsResize) ||
-                                   (g_anims.count(active) && g_anims[active].moveTranslucent);
-            if (it->second.scratchpad) in.accentKind = BorderAccentKind::Scratchpad;
-            else if (it->second.floating) in.accentKind = BorderAccentKind::Floating;
-            else in.accentKind = BorderAccentKind::Tiled;
+    for (size_t mi = 0; mi < g_monitors.size(); ++mi) {
+        auto& mon = g_monitors[mi];
+        if (!mon || !mon->overlay) continue;
 
-            // Live drag-to-swap drop-zone preview over target tile
-            if (g_cfg.dropPreview && active == g_dragHwnd && !g_dragIsResize &&
-                !it->second.floating && !it->second.scratchpad && it->second.workspace == g_activeWs) {
-                POINT pt{};
-                GetCursorPos(&pt);
-                for (HWND other : g_wsOrder[g_activeWs]) {
-                    if (other == active || !IsWindow(other)) continue;
-                    auto oit = g_wins.find(other);
-                    if (oit == g_wins.end() || oit->second.hiddenByWm) continue;
-                    if (PtInRect(&oit->second.lastRect, pt)) {
-                        in.dropPreview = oit->second.lastRect;
-                        break;
+        int monWs = mon->activeWs;
+        s_inactiveRects.clear();
+        for (const auto& [h, mw] : g_wins) {
+            if (!IsWindow(h) || mw.hiddenByWm || !IsWindowVisible(h) || IsIconic(h)) continue;
+            bool onMon = (mw.workspace == monWs && !mw.scratchpad) ||
+                         (mw.scratchpad && g_scratchpadVisible && monitorIdxForHmon(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST)) == static_cast<int>(mi));
+            if (!onMon) continue;
+            if (g_wsMonocle[monWs] && !mw.scratchpad && h != g_wsMonocle[monWs]) continue;
+            if (h != active && g_cfg.inactiveBorders && !g_paused) {
+                s_inactiveRects.push_back(mw.lastRect);
+            }
+        }
+
+        OverlayFrameInput in;
+        in.activeWs = monWs;
+        in.occupied = occupied;
+        in.inactiveRects = &s_inactiveRects;
+        in.scratchpadVisible = g_scratchpadVisible && hasVisibleScratch && (static_cast<int>(mi) == activeMonIdx);
+
+        if (!g_paused && static_cast<int>(mi) == activeMonIdx &&
+            active && IsWindow(active) && IsWindowVisible(active) && !IsIconic(active) &&
+            !g_activeIsFullscreen) {
+            auto it = g_wins.find(active);
+            bool onCurrent = (it != g_wins.end() &&
+                              !it->second.hiddenByWm &&
+                              (it->second.workspace == monWs ||
+                               (it->second.scratchpad && g_scratchpadVisible)));
+            if (onCurrent) {
+                in.targetBorder = it->second.lastRect;
+                in.snapBorder = (active == g_dragHwnd) || (g_anims.find(active) != g_anims.end());
+                in.isMovingHighlight = (active == g_dragHwnd && !g_dragIsResize) ||
+                                       (g_anims.count(active) && g_anims[active].moveTranslucent);
+                if (it->second.scratchpad) in.accentKind = BorderAccentKind::Scratchpad;
+                else if (it->second.floating) in.accentKind = BorderAccentKind::Floating;
+                else in.accentKind = BorderAccentKind::Tiled;
+
+                if (g_cfg.dropPreview && active == g_dragHwnd && !g_dragIsResize &&
+                    !it->second.floating && !it->second.scratchpad && it->second.workspace == monWs) {
+                    POINT pt{};
+                    GetCursorPos(&pt);
+                    for (HWND other : g_wsOrder[monWs]) {
+                        if (other == active || !IsWindow(other)) continue;
+                        auto oit = g_wins.find(other);
+                        if (oit == g_wins.end() || oit->second.hiddenByWm) continue;
+                        if (PtInRect(&oit->second.lastRect, pt)) {
+                            in.dropPreview = oit->second.lastRect;
+                            break;
+                        }
                     }
                 }
             }
         }
+
+        if (g_cfg.wsHud && ((nowSeconds() - mon->overlay->hud.lastTriggerTime) < 1.55) &&
+            active && IsWindow(active) && static_cast<int>(mi) == activeMonIdx) {
+            wchar_t tbuf[256]{};
+            int tlen = GetWindowTextW(active, tbuf, 256);
+            if (tlen > 0) in.activeTitle.assign(tbuf, static_cast<size_t>(tlen));
+        }
+
+        if (mon->overlay->render(g_cfg, g_cfgVersion, in)) {
+            anyNeedsFrames = true;
+        }
     }
 
-    // Read focused window title only while workspace pill HUD is showing
-    if (g_cfg.wsHud && ((nowSeconds() - g_overlay.hud.lastTriggerTime) < 1.55) &&
-        active && IsWindow(active)) {
-        wchar_t tbuf[256]{};
-        int tlen = GetWindowTextW(active, tbuf, 256);
-        if (tlen > 0) in.activeTitle.assign(tbuf, static_cast<size_t>(tlen));
-    }
-
-    g_overlayNeedsFrames = g_overlay.render(g_cfg, g_cfgVersion, in);
+    g_overlayNeedsFrames = anyNeedsFrames;
 }
 
 // ============================================================================
@@ -4167,25 +4939,39 @@ int main(int argc, char** argv) {
     }
 
     HINSTANCE hInst = GetModuleHandleW(nullptr);
+    g_hInstRef = hInst;
     g_cfg = loadConfig();
+    g_msgTaskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
 
     WNDCLASSEXW mwc{ sizeof(mwc) };
     mwc.lpfnWndProc = MsgWndProc;
     mwc.hInstance = hInst;
     mwc.lpszClassName = L"SuprlandMsgClass";
     RegisterClassExW(&mwc);
-    g_msgHwnd = CreateWindowExW(0, mwc.lpszClassName, L"SuprlandMsg", 0,
-                                0, 0, 0, 0, HWND_MESSAGE, nullptr, hInst, nullptr);
+    g_msgHwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, mwc.lpszClassName, L"SuprlandMsg",
+                                WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, hInst, nullptr);
     g_msgHwndRef = g_msgHwnd;
 
-    if (!g_overlay.init(hInst) && !silent) {
+    syncMonitors(hInst, true);
+    bool anyOverlayOk = false;
+    for (const auto& m : g_monitors) {
+        if (m->overlay && m->overlay->hwnd) anyOverlayOk = true;
+    }
+    if (!anyOverlayOk && !silent) {
         std::cerr << "[WARN] GPU overlay failed to initialize; tiling will continue without borders.\n";
+    }
+    addTrayIcon(g_msgHwnd);
+    if (!g_trayAdded && !silent) {
+        std::cerr << "[WARN] System tray icon could not be registered.\n";
     }
 
     EnumWindows(enumInitProc, 0);
-    retileWorkspace(g_activeWs, false, false);
+    for (const auto& m : g_monitors) {
+        retileWorkspace(m->activeWs, false, false);
+    }
     if (HWND fg = GetForegroundWindow(); fg && g_wins.count(fg)) {
         g_focusedHwnd = fg;
+        g_focusedMonIdx = monitorIdxForWindow(fg);
     }
 
     g_kbHook = SetWindowsHookExW(WH_KEYBOARD_LL, LowLevelKeyboardProc, hInst, 0);
@@ -4236,8 +5022,12 @@ int main(int argc, char** argv) {
         unhideAllWindows();
         g_cleanedUp = true;
     }
+    removeTrayIcon();
     removeIpcTokenFile();
-    g_overlay.destroy();
+    for (auto& m : g_monitors) {
+        if (m && m->overlay) m->overlay->destroy();
+    }
+    g_monitors.clear();
     for (int i = 0; i < 40 && g_ipcActiveThreads.load() > 0; ++i) {
         Sleep(25);
     }

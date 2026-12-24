@@ -25,7 +25,7 @@ namespace fs = std::filesystem;
 constexpr int RES_SUPRLAND_EXE  = 101;
 constexpr int RES_SUPRCTL_EXE   = 102;
 constexpr int RES_SUPRLAND_CONF = 103;
-constexpr wchar_t APP_VERSION[] = L"0.1.3";
+constexpr wchar_t APP_VERSION[] = L"0.2.0";
 
 static std::string wideToUtf8(const std::wstring& w) {
     if (w.empty()) return {};

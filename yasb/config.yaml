@@ -1,0 +1,30 @@
+# Drop-in YASB custom widget snippets for sꓵprland v0.2.0
+# Merge these under `widgets:` in %USERPROFILE%\.config\yasb\config.yaml
+
+suprland_workspaces:
+  type: "yasb.custom.CustomWidget"
+  options:
+    label: "{data}"
+    label_alt: "{data}"
+    class_name: "suprland-workspaces-widget"
+    exec_options:
+      run_cmd: 'python "C:\Path\To\Suprland\yasb\suprland_yasb.py" --once --mode workspaces'
+      run_interval: 1000
+      return_format: "string"
+    callbacks:
+      on_left: "exec suprctl reload"
+      on_right: "exec suprctl togglepause"
+
+suprland_status:
+  type: "yasb.custom.CustomWidget"
+  options:
+    label: "{data}"
+    label_alt: "{data}"
+    class_name: "suprland-status-widget"
+    exec_options:
+      run_cmd: 'python "C:\Path\To\Suprland\yasb\suprland_yasb.py" --once --mode status'
+      run_interval: 1000
+      return_format: "string"
+    callbacks:
+      on_left: "exec suprctl togglemonocle"
+      on_right: "exec suprctl togglepause"

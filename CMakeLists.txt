@@ -12,6 +12,7 @@ option(SUPRLAND_BUILD_INSTALLER "Build self-contained Suprland-Setup.exe install
 
 add_executable(suprland
     src/main.cpp
+    src/suprland.rc
 )
 
 if(MSVC)
@@ -75,12 +76,14 @@ if(SUPRLAND_BUILD_INSTALLER AND WIN32)
         COMMAND "${CMAKE_RC_COMPILER}" /nologo
                 /I "$<TARGET_FILE_DIR:suprland>"
                 /I "${CMAKE_SOURCE_DIR}"
+                /I "${CMAKE_SOURCE_DIR}/src"
                 /fo "${SUPRLAND_INSTALLER_RES}"
                 "${CMAKE_SOURCE_DIR}/src/installer.rc"
         DEPENDS
                 suprland
                 suprctl
                 "${CMAKE_SOURCE_DIR}/src/installer.rc"
+                "${CMAKE_SOURCE_DIR}/src/suprland.ico"
                 "${CMAKE_SOURCE_DIR}/suprland.conf"
         VERBATIM
     )
