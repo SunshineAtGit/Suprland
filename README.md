@@ -116,7 +116,7 @@ suprland.exe --recover             # Restore any windows left hidden after a cra
 | `Alt + ,` / `Alt + .` | Focus previous / next monitor |
 | `Alt + Shift + ,` / `Alt + Shift + .` | Move focused window to previous / next monitor |
 | `Alt + S` | Send / remove focused window to/from scratchpad |
-| `Alt + S` *(or `` Alt + ` ``)* | Toggle scratchpad overlay |
+| `Alt + Shift + S` *(or `` Alt + ` ``)* | Toggle scratchpad overlay |
 | `Alt + Q` | Close focused window |
 | `Alt + R` | Live reload `suprland.conf` |
 | `Alt + Shift + E` | Restore all hidden windows & cleanly exit **sꓵprland** |
