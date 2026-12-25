@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="peach-neon">
+<html lang="en" data-theme="xmas">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -59,11 +59,11 @@
         "name": "sꓵprland",
         "operatingSystem": "Windows 10, Windows 11",
         "applicationCategory": "DesktopEnhancementApplication",
-        "softwareVersion": "0.2.0",
+        "softwareVersion": "0.2.1",
         "fileSize": "1.2MB",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "url": "https://sunshineatgit.github.io/Suprland/",
-        "downloadUrl": "https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.0/Suprland-Setup.exe",
+        "downloadUrl": "https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.1/Suprland-Setup.exe",
         "image": "https://sunshineatgit.github.io/Suprland/assets/og-preview.jpg",
         "description": "Hyprland-inspired C++20 Dwindle BSP tiling window manager for Windows with single-pass HLSL SDF conic borders, workspace animations, and zero runtime dependencies.",
         "offers": {
@@ -83,6 +83,102 @@
   <body>
     <!-- Compositor-only scroll progress indicator -->
     <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+    <!-- Subtle holiday snowfall (active only while Christmas theme is selected) -->
+    <canvas class="snow-canvas" id="snowCanvas" aria-hidden="true"></canvas>
+
+    <!-- Alt+C holiday Santa fly-by overlay -->
+    <div class="santa-flyby" id="santaFlyby" aria-hidden="true">
+      <div class="santa-msg">Ho! Ho! Ho!</div>
+      <div class="santa-trail">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <svg class="santa-svg" viewBox="0 0 320 96" width="320" height="96" aria-hidden="true">
+        <!-- Harness reins -->
+        <path d="M98 48 Q126 57 154 46" fill="none" stroke="#e5b454" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M154 46 Q180 55 208 44" fill="none" stroke="#e5b454" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M208 44 Q234 53 262 42" fill="none" stroke="#e5b454" stroke-width="1.8" stroke-linecap="round"/>
+
+        <!-- Reindeer 1 (rear) -->
+        <g class="deer deer-1" transform="translate(148,52)">
+          <line x1="-10" y1="5" x2="-18" y2="20" stroke="#8d552e" stroke-width="2.6" stroke-linecap="round"/>
+          <line x1="-6" y1="5" x2="-12" y2="19" stroke="#5b341b" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="8" y1="5" x2="16" y2="18" stroke="#8d552e" stroke-width="2.6" stroke-linecap="round"/>
+          <line x1="4" y1="5" x2="11" y2="17" stroke="#5b341b" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="-14" cy="-3" rx="3.4" ry="2.2" fill="#f7f1e7"/>
+          <ellipse cx="0" cy="0" rx="14" ry="7.2" fill="#8d552e"/>
+          <path d="M8 -2 L14 -14" stroke="#8d552e" stroke-width="6.4" stroke-linecap="round"/>
+          <ellipse cx="17" cy="-15" rx="7.2" ry="4.5" fill="#8d552e"/>
+          <line x1="6" y1="-4" x2="13" y2="-9" stroke="#e84855" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="18" cy="-16" r="1.2" fill="#23140c"/>
+          <circle cx="24" cy="-14.5" r="2" fill="#23140c"/>
+          <path d="M13 -18 L7 -30 M10 -24 L15 -28 M8 -27 L4 -25" fill="none" stroke="#e5b454" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- Reindeer 2 (middle) -->
+        <g class="deer deer-2" transform="translate(202,48)">
+          <line x1="-10" y1="5" x2="-17" y2="20" stroke="#8d552e" stroke-width="2.6" stroke-linecap="round"/>
+          <line x1="-6" y1="5" x2="-11" y2="19" stroke="#5b341b" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="8" y1="5" x2="16" y2="18" stroke="#8d552e" stroke-width="2.6" stroke-linecap="round"/>
+          <line x1="4" y1="5" x2="11" y2="17" stroke="#5b341b" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="-14" cy="-3" rx="3.4" ry="2.2" fill="#f7f1e7"/>
+          <ellipse cx="0" cy="0" rx="14" ry="7.2" fill="#8d552e"/>
+          <path d="M8 -2 L14 -14" stroke="#8d552e" stroke-width="6.4" stroke-linecap="round"/>
+          <ellipse cx="17" cy="-15" rx="7.2" ry="4.5" fill="#8d552e"/>
+          <line x1="6" y1="-4" x2="13" y2="-9" stroke="#e84855" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="18" cy="-16" r="1.2" fill="#23140c"/>
+          <circle cx="24" cy="-14.5" r="2" fill="#23140c"/>
+          <path d="M13 -18 L7 -30 M10 -24 L15 -28 M8 -27 L4 -25" fill="none" stroke="#e5b454" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- Rudolph (lead reindeer with glowing red nose) -->
+        <g class="deer deer-3" transform="translate(256,44)">
+          <line x1="-10" y1="5" x2="-18" y2="20" stroke="#8d552e" stroke-width="2.6" stroke-linecap="round"/>
+          <line x1="-6" y1="5" x2="-12" y2="19" stroke="#5b341b" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="8" y1="5" x2="16" y2="18" stroke="#8d552e" stroke-width="2.6" stroke-linecap="round"/>
+          <line x1="4" y1="5" x2="11" y2="17" stroke="#5b341b" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="-14" cy="-3" rx="3.4" ry="2.2" fill="#f7f1e7"/>
+          <ellipse cx="0" cy="0" rx="14" ry="7.2" fill="#8d552e"/>
+          <path d="M8 -2 L14 -14" stroke="#8d552e" stroke-width="6.4" stroke-linecap="round"/>
+          <ellipse cx="17" cy="-15" rx="7.2" ry="4.5" fill="#8d552e"/>
+          <line x1="6" y1="-4" x2="13" y2="-9" stroke="#e84855" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="18" cy="-16" r="1.2" fill="#23140c"/>
+          <circle class="rudolph-glow" cx="24.5" cy="-14.5" r="8" fill="#ff3b4d" opacity="0.45"/>
+          <circle cx="24.5" cy="-14.5" r="2.9" fill="#ff3b4d"/>
+          <path d="M13 -18 L7 -30 M10 -24 L15 -28 M8 -27 L4 -25" fill="none" stroke="#e5b454" stroke-width="1.8" stroke-linecap="round"/>
+        </g>
+
+        <!-- Sleigh runners -->
+        <path d="M18 72 L96 72 C112 72 117 58 106 58" fill="none" stroke="#e5b454" stroke-width="3.2" stroke-linecap="round"/>
+        <line x1="40" y1="62" x2="40" y2="72" stroke="#e5b454" stroke-width="2.4"/>
+        <line x1="78" y1="62" x2="78" y2="72" stroke="#e5b454" stroke-width="2.4"/>
+
+        <!-- Toy sack & gifts -->
+        <ellipse cx="38" cy="43" rx="16" ry="14" fill="#8f1c29"/>
+        <rect x="30" y="26" width="13" height="12" rx="1.5" fill="#2fa86e" stroke="#e5b454" stroke-width="1.2"/>
+        <line x1="36.5" y1="26" x2="36.5" y2="38" stroke="#e5b454" stroke-width="1.8"/>
+        <rect x="42" y="30" width="11" height="10" rx="1.5" fill="#e5b454"/>
+        <line x1="47.5" y1="30" x2="47.5" y2="40" stroke="#e84855" stroke-width="1.6"/>
+
+        <!-- Santa -->
+        <g class="santa-body">
+          <ellipse cx="64" cy="45" rx="12" ry="13" fill="#e84855"/>
+          <line x1="54" y1="47" x2="74" y2="47" stroke="#23140c" stroke-width="3.2"/>
+          <rect x="65" y="45" width="5.5" height="4.5" rx="0.6" fill="#e5b454"/>
+          <path d="M68 40 L79 29" stroke="#e84855" stroke-width="5.2" stroke-linecap="round"/>
+          <circle cx="80" cy="28" r="3" fill="#f7f1e7"/>
+          <circle cx="66" cy="29" r="7.8" fill="#f7c5a8"/>
+          <ellipse cx="70" cy="34" rx="7.6" ry="5.6" fill="#f7f1e7"/>
+          <circle cx="69.5" cy="27.5" r="1.2" fill="#23140c"/>
+          <path d="M58 25 L74 25 L52 15 Z" fill="#e84855"/>
+          <rect x="57" y="23" width="18" height="4.2" rx="2" fill="#f7f1e7"/>
+          <circle cx="51" cy="15" r="3.2" fill="#f7f1e7"/>
+        </g>
+
+        <!-- Sleigh chassis -->
+        <path d="M24 44 C18 62 40 66 72 66 L96 62 C102 48 90 46 86 53 L40 53 Z" fill="#e84855" stroke="#e5b454" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+    </div>
 
     <!-- Ambient atmospheric backdrop (pure eased radial gradients, zero blur filters) -->
     <div class="bg-layer" aria-hidden="true">
@@ -152,7 +248,7 @@
           </a>
           <a
             class="btn btn-sm btn-primary"
-            href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.0/Suprland-Setup.exe"
+            href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.1/Suprland-Setup.exe"
           >
             Download
           </a>
@@ -163,10 +259,10 @@
     <main id="top">
       <!-- HERO WITH BEFORE / AFTER COMPARISON -->
       <section class="hero container">
-        <a class="hero-pill" href="https://github.com/SunshineAtGit/Suprland/releases/tag/v0.2.0" target="_blank" rel="noopener">
-          <span class="pill-status">Latest</span>
-          <span class="pill-version">v0.2.0</span>
-          <span class="pill-muted">Multi-monitor, tray icon, monocle and YASB</span>
+        <a class="hero-pill" href="https://github.com/SunshineAtGit/Suprland/releases/tag/v0.2.1" target="_blank" rel="noopener">
+          <span class="pill-status">Holiday</span>
+          <span class="pill-version">v0.2.1 XMAS</span>
+          <span class="pill-muted">Gift-wrap borders, window bows and Alt+X Santa</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>
@@ -185,7 +281,7 @@
         <div class="hero-ctas">
           <a
             class="btn btn-lg btn-glow"
-            href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.0/Suprland-Setup.exe"
+            href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.1/Suprland-Setup.exe"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
@@ -210,62 +306,78 @@
         <!-- INTERACTIVE BEFORE / AFTER SHOWCASE -->
         <div class="showcase-shell">
           <div class="showcase-ambient" aria-hidden="true"></div>
-          <div class="showcase-border">
-            <div class="showcase-ring-spin" aria-hidden="true"></div>
-            <div
-              class="compare"
-              id="heroCompare"
-              style="--pos: 50%;"
-              tabindex="0"
-              role="slider"
-              aria-label="Before and after comparison between default Windows and sꓵprland tiling"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="50"
-            >
-              <!-- Base layer: AFTER (sꓵprland) -->
-              <img
-                class="compare-img compare-after"
-                src="./assets/after.jpg"
-                alt="Windows 11 organized with sꓵprland Dwindle BSP tiling and glowing conic shader border"
-                width="1919"
-                height="1079"
-                decoding="sync"
-                fetchpriority="high"
-                draggable="false"
-              />
-
-              <!-- Clipped overlay layer: BEFORE (Default Windows) -->
-              <div class="compare-before-wrap" aria-hidden="true">
+          <div class="showcase-frame">
+            <svg class="showcase-bow" viewBox="0 0 88 48" width="88" height="48" aria-hidden="true">
+              <rect x="6" y="21" width="76" height="5" rx="2.5" fill="#e84855" stroke="#e5b454" stroke-width="1"/>
+              <ellipse cx="44" cy="26.5" rx="27" ry="7.5" fill="rgba(10,4,6,0.48)"/>
+              <path d="M41.5 23 L23 42.5 L30 39.5 L34 45.5 L42.5 26 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.35" stroke-linejoin="round"/>
+              <path d="M46.5 23 L65 42.5 L58 39.5 L54 45.5 L45.5 26 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.35" stroke-linejoin="round"/>
+              <path d="M41.5 19.5 C27 2 6.5 5 11.5 22.5 C15.5 35.5 31 30.5 41.5 24 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M46.5 19.5 C61 2 81.5 5 76.5 22.5 C72.5 35.5 57 30.5 46.5 24 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.7" stroke-linejoin="round"/>
+              <ellipse cx="28" cy="19.5" rx="7.2" ry="2.8" fill="#8f1c29" opacity="0.82"/>
+              <ellipse cx="60" cy="19.5" rx="7.2" ry="2.8" fill="#8f1c29" opacity="0.82"/>
+              <path d="M20 12.2 Q27.5 8.5 34.5 11.8" fill="none" stroke="#f7f1e7" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+              <path d="M53.5 11.8 Q60.5 8.5 68 12.2" fill="none" stroke="#f7f1e7" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+              <rect x="37" y="15" width="14" height="13.5" rx="5" fill="#e5b454" stroke="#8f1c29" stroke-width="1.2"/>
+              <ellipse cx="41.8" cy="19" rx="2.3" ry="1.3" fill="#f7f1e7" opacity="0.84"/>
+            </svg>
+            <div class="showcase-border">
+              <div class="showcase-ring-spin" aria-hidden="true"></div>
+              <div
+                class="compare"
+                id="heroCompare"
+                style="--pos: 50%;"
+                tabindex="0"
+                role="slider"
+                aria-label="Before and after comparison between default Windows and sꓵprland tiling"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="50"
+              >
+                <!-- Base layer: AFTER (sꓵprland) -->
                 <img
-                  class="compare-img compare-before"
-                  src="./assets/before.jpg"
-                  alt="Default Windows 11 with overlapping Chrome, Word, and PowerPoint windows"
+                  class="compare-img compare-after"
+                  src="./assets/after.jpg"
+                  alt="Windows 11 organized with sꓵprland Dwindle BSP tiling and glowing conic shader border"
                   width="1919"
                   height="1079"
                   decoding="sync"
                   fetchpriority="high"
                   draggable="false"
                 />
-              </div>
 
-              <!-- Corner labels -->
-              <div class="compare-badge compare-badge-before" id="badgeBefore">
-                <span class="badge-pip pip-muted" aria-hidden="true"></span>
-                <span><strong>Before:</strong> Default Windows</span>
-              </div>
-              <div class="compare-badge compare-badge-after" id="badgeAfter">
-                <span class="badge-pip pip-accent" aria-hidden="true"></span>
-                <span><strong>After:</strong> sꓵprland Dwindle</span>
-              </div>
+                <!-- Clipped overlay layer: BEFORE (Default Windows) -->
+                <div class="compare-before-wrap" aria-hidden="true">
+                  <img
+                    class="compare-img compare-before"
+                    src="./assets/before.jpg"
+                    alt="Default Windows 11 with overlapping Chrome, Word, and PowerPoint windows"
+                    width="1919"
+                    height="1079"
+                    decoding="sync"
+                    fetchpriority="high"
+                    draggable="false"
+                  />
+                </div>
 
-              <!-- Divider + draggable handle -->
-              <div class="compare-divider" aria-hidden="true">
-                <div class="compare-line"></div>
-                <div class="compare-handle">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m9 7-5 5 5 5M15 7l5 5-5 5" />
-                  </svg>
+                <!-- Corner labels -->
+                <div class="compare-badge compare-badge-before" id="badgeBefore">
+                  <span class="badge-pip pip-muted" aria-hidden="true"></span>
+                  <span><strong>Before:</strong> Default Windows</span>
+                </div>
+                <div class="compare-badge compare-badge-after" id="badgeAfter">
+                  <span class="badge-pip pip-accent" aria-hidden="true"></span>
+                  <span><strong>After:</strong> sꓵprland Dwindle</span>
+                </div>
+
+                <!-- Divider + draggable handle -->
+                <div class="compare-divider" aria-hidden="true">
+                  <div class="compare-line"></div>
+                  <div class="compare-handle">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m9 7-5 5 5 5M15 7l5 5-5 5" />
+                    </svg>
+                  </div>
                 </div>
               </div>
             </div>
@@ -279,7 +391,7 @@
               <button class="snap-btn active" data-snap="50" type="button">50 / 50</button>
               <button class="snap-btn" data-snap="8" type="button">After</button>
             </div>
-            <span class="toolbar-theme-label"><strong>Custom theme</strong>, 6 built-in presets</span>
+            <span class="toolbar-theme-label"><strong>Custom theme</strong>, 7 built-in presets</span>
           </div>
         </div>
       </section>
@@ -444,7 +556,11 @@
         </div>
 
         <div class="theme-pills reveal" role="tablist" aria-label="Theme presets">
-          <button class="theme-pill active" data-theme-pick="peach-neon" role="tab" aria-selected="true" type="button">
+          <button class="theme-pill active" data-theme-pick="xmas" role="tab" aria-selected="true" type="button">
+            <span class="swatch" style="background: repeating-linear-gradient(135deg, #258057 0 3px, #e5b454 3px 4px, #e84855 4px 8px, #e5b454 8px 9px);" aria-hidden="true"></span>
+            Christmas
+          </button>
+          <button class="theme-pill" data-theme-pick="peach-neon" role="tab" aria-selected="false" type="button">
             <span class="swatch" style="background: linear-gradient(135deg, #ff7e5f, #d946ef, #7c3aed);" aria-hidden="true"></span>
             Peach Neon
           </button>
@@ -486,6 +602,20 @@
               <div class="mock-ws-stage is-active" data-ws-stage="1">
                 <div class="mock-layout layout-3">
                   <button class="mock-tile tile-main is-focused" data-title="wt.exe: suprctl" type="button">
+                    <svg class="tile-bow" viewBox="0 0 64 38" width="46" height="27" aria-hidden="true">
+                      <rect x="6" y="15.8" width="52" height="3.8" rx="1.9" fill="#e84855" stroke="#e5b454" stroke-width="0.9"/>
+                      <ellipse cx="32" cy="21" rx="19" ry="5.5" fill="rgba(10,4,6,0.48)"/>
+                      <path d="M30 19 L17 34 L22 31.5 L25 36.5 L31 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M34 19 L47 34 L42 31.5 L39 36.5 L33 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M30 16 C20 2 5 4 9 18 C12 28 23 24 30 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <path d="M34 16 C44 2 59 4 55 18 C52 28 41 24 34 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <ellipse cx="20.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <ellipse cx="43.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <path d="M15 10.5 Q20 7.8 25 10.2" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <path d="M39 10.2 Q44 7.8 49 10.5" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <rect x="26.5" y="12.5" width="11" height="10.5" rx="4" fill="#e5b454" stroke="#8f1c29" stroke-width="1"/>
+                      <ellipse cx="30.3" cy="15.6" rx="1.9" ry="1.1" fill="#f7f1e7" opacity="0.82"/>
+                    </svg>
                     <div class="tile-chrome">
                       <span class="tile-dot" aria-hidden="true"></span>
                       <span class="mid-trunc" title="wt.exe: suprctl">
@@ -501,6 +631,20 @@
                   </button>
 
                   <button class="mock-tile" data-title="editor: suprland.conf" type="button">
+                    <svg class="tile-bow" viewBox="0 0 64 38" width="42" height="25" aria-hidden="true">
+                      <rect x="6" y="15.8" width="52" height="3.8" rx="1.9" fill="#e84855" stroke="#e5b454" stroke-width="0.9"/>
+                      <ellipse cx="32" cy="21" rx="19" ry="5.5" fill="rgba(10,4,6,0.48)"/>
+                      <path d="M30 19 L17 34 L22 31.5 L25 36.5 L31 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M34 19 L47 34 L42 31.5 L39 36.5 L33 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M30 16 C20 2 5 4 9 18 C12 28 23 24 30 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <path d="M34 16 C44 2 59 4 55 18 C52 28 41 24 34 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <ellipse cx="20.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <ellipse cx="43.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <path d="M15 10.5 Q20 7.8 25 10.2" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <path d="M39 10.2 Q44 7.8 49 10.5" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <rect x="26.5" y="12.5" width="11" height="10.5" rx="4" fill="#e5b454" stroke="#8f1c29" stroke-width="1"/>
+                      <ellipse cx="30.3" cy="15.6" rx="1.9" ry="1.1" fill="#f7f1e7" opacity="0.82"/>
+                    </svg>
                     <div class="tile-chrome">
                       <span class="tile-dot" aria-hidden="true"></span>
                       <span class="mid-trunc" title="editor: suprland.conf">
@@ -515,6 +659,20 @@
                   </button>
 
                   <button class="mock-tile" data-title="browser: github.com" type="button">
+                    <svg class="tile-bow" viewBox="0 0 64 38" width="42" height="25" aria-hidden="true">
+                      <rect x="6" y="15.8" width="52" height="3.8" rx="1.9" fill="#e84855" stroke="#e5b454" stroke-width="0.9"/>
+                      <ellipse cx="32" cy="21" rx="19" ry="5.5" fill="rgba(10,4,6,0.48)"/>
+                      <path d="M30 19 L17 34 L22 31.5 L25 36.5 L31 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M34 19 L47 34 L42 31.5 L39 36.5 L33 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M30 16 C20 2 5 4 9 18 C12 28 23 24 30 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <path d="M34 16 C44 2 59 4 55 18 C52 28 41 24 34 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <ellipse cx="20.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <ellipse cx="43.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <path d="M15 10.5 Q20 7.8 25 10.2" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <path d="M39 10.2 Q44 7.8 49 10.5" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <rect x="26.5" y="12.5" width="11" height="10.5" rx="4" fill="#e5b454" stroke="#8f1c29" stroke-width="1"/>
+                      <ellipse cx="30.3" cy="15.6" rx="1.9" ry="1.1" fill="#f7f1e7" opacity="0.82"/>
+                    </svg>
                     <div class="tile-chrome">
                       <span class="tile-dot" aria-hidden="true"></span>
                       <span class="mid-trunc" title="browser: github.com">
@@ -534,6 +692,20 @@
               <div class="mock-ws-stage" data-ws-stage="2">
                 <div class="mock-layout layout-2">
                   <button class="mock-tile" data-title="discord.exe: #show-your-rice" type="button">
+                    <svg class="tile-bow" viewBox="0 0 64 38" width="44" height="26" aria-hidden="true">
+                      <rect x="6" y="15.8" width="52" height="3.8" rx="1.9" fill="#e84855" stroke="#e5b454" stroke-width="0.9"/>
+                      <ellipse cx="32" cy="21" rx="19" ry="5.5" fill="rgba(10,4,6,0.48)"/>
+                      <path d="M30 19 L17 34 L22 31.5 L25 36.5 L31 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M34 19 L47 34 L42 31.5 L39 36.5 L33 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M30 16 C20 2 5 4 9 18 C12 28 23 24 30 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <path d="M34 16 C44 2 59 4 55 18 C52 28 41 24 34 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <ellipse cx="20.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <ellipse cx="43.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <path d="M15 10.5 Q20 7.8 25 10.2" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <path d="M39 10.2 Q44 7.8 49 10.5" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <rect x="26.5" y="12.5" width="11" height="10.5" rx="4" fill="#e5b454" stroke="#8f1c29" stroke-width="1"/>
+                      <ellipse cx="30.3" cy="15.6" rx="1.9" ry="1.1" fill="#f7f1e7" opacity="0.82"/>
+                    </svg>
                     <div class="tile-chrome">
                       <span class="tile-dot" aria-hidden="true"></span>
                       <span class="mid-trunc" title="discord.exe: #show-your-rice">
@@ -549,6 +721,20 @@
                   </button>
 
                   <button class="mock-tile" data-title="obsidian: roadmap.md" type="button">
+                    <svg class="tile-bow" viewBox="0 0 64 38" width="44" height="26" aria-hidden="true">
+                      <rect x="6" y="15.8" width="52" height="3.8" rx="1.9" fill="#e84855" stroke="#e5b454" stroke-width="0.9"/>
+                      <ellipse cx="32" cy="21" rx="19" ry="5.5" fill="rgba(10,4,6,0.48)"/>
+                      <path d="M30 19 L17 34 L22 31.5 L25 36.5 L31 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M34 19 L47 34 L42 31.5 L39 36.5 L33 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M30 16 C20 2 5 4 9 18 C12 28 23 24 30 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <path d="M34 16 C44 2 59 4 55 18 C52 28 41 24 34 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <ellipse cx="20.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <ellipse cx="43.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <path d="M15 10.5 Q20 7.8 25 10.2" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <path d="M39 10.2 Q44 7.8 49 10.5" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <rect x="26.5" y="12.5" width="11" height="10.5" rx="4" fill="#e5b454" stroke="#8f1c29" stroke-width="1"/>
+                      <ellipse cx="30.3" cy="15.6" rx="1.9" ry="1.1" fill="#f7f1e7" opacity="0.82"/>
+                    </svg>
                     <div class="tile-chrome">
                       <span class="tile-dot" aria-hidden="true"></span>
                       <span class="mid-trunc" title="obsidian: roadmap.md">
@@ -570,6 +756,20 @@
               <div class="mock-ws-stage" data-ws-stage="3">
                 <div class="mock-layout layout-1">
                   <button class="mock-tile" data-title="code: src/main.cpp" type="button">
+                    <svg class="tile-bow" viewBox="0 0 64 38" width="48" height="28" aria-hidden="true">
+                      <rect x="6" y="15.8" width="52" height="3.8" rx="1.9" fill="#e84855" stroke="#e5b454" stroke-width="0.9"/>
+                      <ellipse cx="32" cy="21" rx="19" ry="5.5" fill="rgba(10,4,6,0.48)"/>
+                      <path d="M30 19 L17 34 L22 31.5 L25 36.5 L31 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M34 19 L47 34 L42 31.5 L39 36.5 L33 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M30 16 C20 2 5 4 9 18 C12 28 23 24 30 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <path d="M34 16 C44 2 59 4 55 18 C52 28 41 24 34 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                      <ellipse cx="20.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <ellipse cx="43.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                      <path d="M15 10.5 Q20 7.8 25 10.2" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <path d="M39 10.2 Q44 7.8 49 10.5" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                      <rect x="26.5" y="12.5" width="11" height="10.5" rx="4" fill="#e5b454" stroke="#8f1c29" stroke-width="1"/>
+                      <ellipse cx="30.3" cy="15.6" rx="1.9" ry="1.1" fill="#f7f1e7" opacity="0.82"/>
+                    </svg>
                     <div class="tile-chrome">
                       <span class="tile-dot" aria-hidden="true"></span>
                       <span class="mid-trunc" title="code: src/main.cpp">
@@ -609,6 +809,20 @@
 
               <!-- Scratchpad overlay demo -->
               <div class="mock-scratchpad" id="mockScratch" aria-hidden="true">
+                <svg class="tile-bow" viewBox="0 0 64 38" width="46" height="27" aria-hidden="true">
+                  <rect x="6" y="15.8" width="52" height="3.8" rx="1.9" fill="#e84855" stroke="#e5b454" stroke-width="0.9"/>
+                  <ellipse cx="32" cy="21" rx="19" ry="5.5" fill="rgba(10,4,6,0.48)"/>
+                  <path d="M30 19 L17 34 L22 31.5 L25 36.5 L31 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                  <path d="M34 19 L47 34 L42 31.5 L39 36.5 L33 21 Z" fill="#c93644" stroke="#e5b454" stroke-width="1.2" stroke-linejoin="round"/>
+                  <path d="M30 16 C20 2 5 4 9 18 C12 28 23 24 30 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                  <path d="M34 16 C44 2 59 4 55 18 C52 28 41 24 34 19.5 Z" fill="#e84855" stroke="#e5b454" stroke-width="1.4" stroke-linejoin="round"/>
+                  <ellipse cx="20.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                  <ellipse cx="43.5" cy="15.8" rx="5.4" ry="2.1" fill="#8f1c29" opacity="0.82"/>
+                  <path d="M15 10.5 Q20 7.8 25 10.2" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                  <path d="M39 10.2 Q44 7.8 49 10.5" fill="none" stroke="#f7f1e7" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+                  <rect x="26.5" y="12.5" width="11" height="10.5" rx="4" fill="#e5b454" stroke="#8f1c29" stroke-width="1"/>
+                  <ellipse cx="30.3" cy="15.6" rx="1.9" ry="1.1" fill="#f7f1e7" opacity="0.82"/>
+                </svg>
                 <div class="tile-chrome">
                   <span class="tile-dot scratch-dot" aria-hidden="true"></span>
                   <span class="mid-trunc" title="scratchpad: Spotify.exe">
@@ -642,9 +856,14 @@
 
             <div class="mock-bar">
               <span class="mock-bar-hint">Click any tile or workspace pill (1–5)</span>
-              <button class="mock-scratch-btn" id="mockScratchToggle" type="button">
-                Toggle Scratchpad (Alt+`)
-              </button>
+              <div class="mock-bar-actions">
+                <button class="mock-scratch-btn santa-trigger-btn" id="santaTriggerBtn" type="button">
+                  Fly Santa (Alt+C)
+                </button>
+                <button class="mock-scratch-btn" id="mockScratchToggle" type="button">
+                  Toggle Scratchpad (Alt+`)
+                </button>
+              </div>
             </div>
           </div>
 
@@ -695,6 +914,7 @@
               <li><span>Focus / move monitor</span><span class="keys"><kbd>Alt</kbd><kbd>,</kbd> / <kbd>.</kbd></span></li>
               <li><span>Send to / toggle scratchpad</span><span class="keys"><kbd>Alt</kbd><kbd>S</kbd> / <kbd>`</kbd></span></li>
               <li><span>Close window</span><span class="keys"><kbd>Alt</kbd><kbd>Q</kbd></span></li>
+              <li><span>Fly Santa (holiday)</span><span class="keys"><kbd>Alt</kbd><kbd>X</kbd></span></li>
               <li><span>Live reload config</span><span class="keys"><kbd>Alt</kbd><kbd>R</kbd></span></li>
               <li class="is-highlight"><span>Restore all &amp; clean exit</span><span class="keys"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>E</kbd></span></li>
             </ul>
@@ -793,12 +1013,12 @@
           <div class="hero-ctas">
             <a
               class="btn btn-lg btn-glow"
-              href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.0/Suprland-Setup.exe"
+              href="https://github.com/SunshineAtGit/Suprland/releases/download/v0.2.1/Suprland-Setup.exe"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16" />
               </svg>
-              Download v0.2.0
+              Download v0.2.1
             </a>
             <a class="btn btn-lg btn-ghost" href="https://discord.gg/8M2EdkvbPY" target="_blank" rel="noopener">
               Join Discord
@@ -808,8 +1028,8 @@
           <!-- Middle-truncated real artifact path & checksum -->
           <div class="artifact-row">
             <span class="artifact-tag">Verified CI build</span>
-            <code class="mid-trunc" title="releases/download/v0.2.0/Suprland-Setup.exe">
-              <span class="mid-start">releases/download/v0.2.0/Suprland-</span><span class="mid-end">Setup.exe</span>
+            <code class="mid-trunc" title="releases/download/v0.2.1/Suprland-Setup.exe">
+              <span class="mid-start">releases/download/v0.2.1/Suprland-</span><span class="mid-end">Setup.exe</span>
             </code>
           </div>
 

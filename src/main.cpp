@@ -70,7 +70,7 @@ constexpr UINT ID_TRAY_OPEN_CONF    = 2002;
 constexpr UINT ID_TRAY_RELOAD       = 2003;
 constexpr UINT ID_TRAY_RECOVER      = 2004;
 constexpr UINT ID_TRAY_EXIT         = 2005;
-constexpr UINT ID_TRAY_THEME_BASE   = 2100; // 2100..2105
+constexpr UINT ID_TRAY_THEME_BASE   = 2100; // 2100..2106
 
 constexpr int NUM_WORKSPACES = 9;
 constexpr double PI_D = 3.14159265358979323846;
@@ -155,6 +155,7 @@ struct Config {
 
     // Hyprland Eyecandy Pack (HLSL SDF conic border, trails, bursts, dim, HUDs)
     std::string borderStyle = "conic";     // conic | linear
+    bool xmasGiftWrap = false;             // Holiday gift-wrap stripes + bow on every window
     bool glowBreathe = true;
     float innerRim = 0.22f;                // 1px glass inner highlight on active window
     bool borderTrail = true;               // Motion comet trail on glide/swap
@@ -544,6 +545,7 @@ static void addDefaultBinds(Config& cfg) {
     add(MOD_ALT_B, VK_OEM_3, "togglespecial");
     add(MOD_ALT_B, 'Q', "killactive");
     add(MOD_ALT_B, 'R', "reload");
+    add(MOD_ALT_B, 'X', "santa");
     add(MOD_ALT_B | MOD_SHIFT_B, 'E', "exit");
 }
 
@@ -615,41 +617,55 @@ static void applyThemePreset(Config& cfg, std::string name) {
     name = toLowerA(trim(name));
     auto setHex = [](const char* h, ColorRGB& dst) { parseHexColor(h, dst); };
     if (name == "peach-neon" || name == "peach" || name == "default") {
+        cfg.xmasGiftWrap = false;
         setHex("FF7E5F", cfg.col1); setHex("D946EF", cfg.col2); setHex("7C3AED", cfg.col3);
         cfg.useCol3 = true;
         setHex("38BDF8", cfg.colFloat1); setHex("818CF8", cfg.colFloat2);
         setHex("34D399", cfg.colScratch1); setHex("06B6D4", cfg.colScratch2);
         setHex("5B6478", cfg.colInactive);
     } else if (name == "catppuccin" || name == "mocha") {
+        cfg.xmasGiftWrap = false;
         setHex("F5C2E7", cfg.col1); setHex("CBA6F7", cfg.col2); setHex("89B4FA", cfg.col3);
         cfg.useCol3 = true;
         setHex("94E2D5", cfg.colFloat1); setHex("89DCEB", cfg.colFloat2);
         setHex("A6E3A1", cfg.colScratch1); setHex("F9E2AF", cfg.colScratch2);
         setHex("585B70", cfg.colInactive);
     } else if (name == "tokyo" || name == "tokyonight") {
+        cfg.xmasGiftWrap = false;
         setHex("7AA2F7", cfg.col1); setHex("BB9AF7", cfg.col2); setHex("2AC3DE", cfg.col3);
         cfg.useCol3 = true;
         setHex("7DCFFF", cfg.colFloat1); setHex("73DACA", cfg.colFloat2);
         setHex("9ECE6A", cfg.colScratch1); setHex("2AC3DE", cfg.colScratch2);
         setHex("414868", cfg.colInactive);
     } else if (name == "cyberpunk" || name == "neon") {
+        cfg.xmasGiftWrap = false;
         setHex("00F5D4", cfg.col1); setHex("F15BB5", cfg.col2); setHex("FEE440", cfg.col3);
         cfg.useCol3 = true;
         setHex("00BBF9", cfg.colFloat1); setHex("9B5DE5", cfg.colFloat2);
         setHex("00F5D4", cfg.colScratch1); setHex("FEE440", cfg.colScratch2);
         setHex("4B4E6D", cfg.colInactive);
     } else if (name == "nord") {
+        cfg.xmasGiftWrap = false;
         setHex("88C0D0", cfg.col1); setHex("81A1C1", cfg.col2); setHex("B48EAD", cfg.col3);
         cfg.useCol3 = true;
         setHex("8FBCBB", cfg.colFloat1); setHex("5E81AC", cfg.colFloat2);
         setHex("A3BE8C", cfg.colScratch1); setHex("88C0D0", cfg.colScratch2);
         setHex("4C566A", cfg.colInactive);
     } else if (name == "mono" || name == "monochrome") {
+        cfg.xmasGiftWrap = false;
         setHex("FFFFFF", cfg.col1); setHex("94A3B8", cfg.col2); setHex("CBD5E1", cfg.col3);
         cfg.useCol3 = true;
         setHex("E2E8F0", cfg.colFloat1); setHex("64748B", cfg.colFloat2);
         setHex("F8FAFC", cfg.colScratch1); setHex("94A3B8", cfg.colScratch2);
         setHex("475569", cfg.colInactive);
+    } else if (name == "xmas" || name == "christmas" || name == "festive" || name == "santa") {
+        // Crimson -> Champagne Gold -> Pine Emerald + gift-wrap border & ribbon bow on every window
+        cfg.xmasGiftWrap = true;
+        setHex("E84855", cfg.col1); setHex("E5B454", cfg.col2); setHex("2FA86E", cfg.col3);
+        cfg.useCol3 = true;
+        setHex("F4F7FA", cfg.colFloat1); setHex("B8C4D0", cfg.colFloat2);
+        setHex("34B878", cfg.colScratch1); setHex("DC4C5B", cfg.colScratch2);
+        setHex("33443A", cfg.colInactive);
     }
 }
 
@@ -697,6 +713,7 @@ static Config loadConfig() {
                     std::string bs = toLowerA(val);
                     cfg.borderStyle = (bs == "linear") ? "linear" : "conic";
                 }
+                else if (kLow == "xmas_gift_wrap") cfg.xmasGiftWrap = (std::stoi(val) != 0);
                 else if (kLow == "col_active_1") parseHexColor(val, cfg.col1);
                 else if (kLow == "col_active_2") parseHexColor(val, cfg.col2);
                 else if (kLow == "col_active_3") {
@@ -942,6 +959,7 @@ struct alignas(16) BorderShaderCB {
     float uCol3[4];    // r, g, b, innerRimAlpha
     float uDim[4];     // dimAlpha, inactiveStroke, hasActive, inactiveCount
     float uInactCol[4];// inactive r, g, b, alpha
+    float uExtra[4];   // xmasGiftWrap (0|1), reserved...
     float uInactive[MAX_SHADER_INACTIVE][4]; // left, top, right, bottom (px)
 };
 
@@ -957,8 +975,32 @@ cbuffer BorderCB : register(b0) {
     float4 uCol3;
     float4 uDim;
     float4 uInactCol;
+    float4 uExtra;
     float4 uInactive[8];
 };
+
+float3 giftWrapPattern(float2 px, float timeSec) {
+    // Diagonal satin holiday wrapping paper: Pine Emerald, Candy Crimson, Champagne Gold & Ivory pinstripes
+    float d = frac((px.x + px.y) / 30.0 - timeSec * 0.06);
+    float3 pine    = float3(0.145, 0.502, 0.341);
+    float3 crimson = float3(0.910, 0.282, 0.333);
+    float3 gold    = float3(0.898, 0.706, 0.329);
+    float3 ivory   = float3(0.970, 0.945, 0.905);
+    float3 c = pine;
+    // Crimson wide ribbon band
+    float rib = smoothstep(0.24, 0.28, d) * (1.0 - smoothstep(0.68, 0.72, d));
+    c = lerp(c, crimson, rib);
+    // Crisp champagne gold foil pinstripes edging the crimson band
+    float g1 = smoothstep(0.20, 0.23, d) * (1.0 - smoothstep(0.26, 0.29, d));
+    float g2 = smoothstep(0.67, 0.70, d) * (1.0 - smoothstep(0.73, 0.76, d));
+    c = lerp(c, gold, saturate(g1 + g2));
+    // Thin ivory candy highlight thread in the pine band
+    float iv = smoothstep(0.88, 0.91, d) * (1.0 - smoothstep(0.94, 0.97, d));
+    c = lerp(c, ivory, iv * 0.88);
+    // Subtle satin sheen
+    float sheen = 0.92 + 0.14 * sin((px.x - px.y) * 0.015 + timeSec * 1.4);
+    return saturate(c * sheen);
+}
 
 struct VSOut {
     float4 pos : SV_POSITION;
@@ -1000,7 +1042,7 @@ float4 PSMain(VSOut i) : SV_TARGET {
         outA = dimMask;
     }
 
-    // 2. Subtle inactive window borders (up to 8 tiled/floating windows in the same pass)
+    // 2. Subtle inactive window borders (or gift-wrap ribbons in Christmas theme)
     int inactCnt = (int)(uDim.w + 0.5);
     if (inactCnt > 0 && uDim.y > 0.1) {
         float inHalf = uDim.y * 0.5;
@@ -1010,9 +1052,10 @@ float4 PSMain(VSOut i) : SV_TARGET {
             float isd = sdRoundBox(i.px, uInactive[k], uScreen.w);
             inMask = max(inMask, saturate(0.5 - (abs(isd) - inHalf)));
         }
-        float ia = inMask * uInactCol.a;
+        float ia = inMask * ((uExtra.x > 0.5) ? 0.90 : uInactCol.a);
         if (ia > 0.001) {
-            outPremul = uInactCol.rgb * ia + outPremul * (1.0 - ia);
+            float3 ic = (uExtra.x > 0.5) ? giftWrapPattern(i.px, uScreen.z * 0.4) : uInactCol.rgb;
+            outPremul = ic * ia + outPremul * (1.0 - ia);
             outA = ia + outA * (1.0 - ia);
         }
     }
@@ -1027,7 +1070,9 @@ float4 PSMain(VSOut i) : SV_TARGET {
 
     // 3. Seamless conic perimeter chase or rotating linear gradient
     float3 gradCol;
-    if (uFlags.y > 0.5) {
+    if (uExtra.x > 0.5) {
+        gradCol = giftWrapPattern(i.px, uScreen.z);
+    } else if (uFlags.y > 0.5) {
         float2 np = p / halfSize;
         float ang = atan2(np.y, np.x);
         float phase = frac((ang / 6.2831853) + uScreen.z * uParams.w * 0.22);
@@ -1187,6 +1232,8 @@ public:
     FocusPulseAnim pulse;
     WsHudState hud;
     SplitHudState splitHud;
+    double santaStart = -10.0;
+    static constexpr double SANTA_DURATION = 4.2;
     std::vector<TrailSample> trail;
     std::vector<WindowBurstAnim> bursts;
     bool lastWasEmpty = true;
@@ -1643,6 +1690,10 @@ public:
         hud.sweepStart = now;
     }
 
+    void triggerSanta() {
+        santaStart = nowSeconds();
+    }
+
     ID2D1LinearGradientBrush* getRotatingGradient(
         const D2D1_RECT_F& r, const Config& cfg, double timeSec, float alphaMult) {
         ensureGradientBrushes(cfg);
@@ -1667,11 +1718,11 @@ public:
             return;
         }
         float s = dpiScale;
-        float stroke = cfg.borderSize * s;
+        float stroke = (cfg.xmasGiftWrap ? std::max(cfg.borderSize, 4.8f) : cfg.borderSize) * s;
         float glowSz = cfg.glowSize * s;
         float moveBoost = isMovingHighlight ? 1.35f : 1.0f;
         float pad = glowSz * moveBoost * 2.8f + stroke + 6.0f * s;
-        float inStroke = cfg.borderInactiveSize * s;
+        float inStroke = (cfg.xmasGiftWrap ? std::max(cfg.borderInactiveSize, 3.0f) : cfg.borderInactiveSize) * s;
 
         D3D11_MAPPED_SUBRESOURCE mapped{};
         if (FAILED(d3dCtx->Map(borderCB.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) return;
@@ -1733,6 +1784,10 @@ public:
         cb->uInactCol[1] = cfg.colInactive.g;
         cb->uInactCol[2] = cfg.colInactive.b;
         cb->uInactCol[3] = 0.62f;
+        cb->uExtra[0] = cfg.xmasGiftWrap ? 1.0f : 0.0f;
+        cb->uExtra[1] = 0.0f;
+        cb->uExtra[2] = 0.0f;
+        cb->uExtra[3] = 0.0f;
         for (int k = 0; k < shaderInactCount; ++k) {
             D2D1_RECT_F ir = toLocal((*inactiveRects)[static_cast<size_t>(k)]);
             cb->uInactive[k][0] = ir.left;
@@ -1848,24 +1903,27 @@ public:
         bool sweepActive = cfg.wsSweep && hud.sweepDir != 0 && ((now - hud.sweepStart) < 0.34);
         bool pulseActive = cfg.focusPulse && pulse.active && ((now - pulse.startTime) < pulse.duration);
         bool splitActive = cfg.splitHud && ((now - splitHud.startTime) < splitHud.duration);
+        bool santaActive = ((now - santaStart) >= 0.0) && ((now - santaStart) < SANTA_DURATION);
         bool hasTrail = cfg.borderTrail && !trail.empty();
         bool hasBursts = cfg.windowBurst && !bursts.empty();
         bool hasDrop = cfg.dropPreview && in.dropPreview.has_value();
         size_t inactTotal = in.inactiveRects ? in.inactiveRects->size() : 0;
-        bool hasInactive = cfg.inactiveBorders && cfg.borderInactiveSize > 0.1f && inactTotal > 0;
+        bool hasInactive = (cfg.inactiveBorders && cfg.borderInactiveSize > 0.1f && inactTotal > 0) ||
+                           (cfg.xmasGiftWrap && inactTotal > 0);
         float dimAlpha = in.scratchpadVisible ? cfg.dimScratchpad
                                               : (in.targetBorder.has_value() ? cfg.dimInactive : 0.0f);
         bool hasDim = dimAlpha > 0.005f && cachedDimBrush != nullptr;
         if (!pulseActive) pulse.active = false;
 
         bool hasAnything = in.targetBorder.has_value() || hudActive || sweepActive || pulseActive ||
-                           splitActive || hasTrail || hasBursts || hasDrop || hasInactive || hasDim;
+                           splitActive || santaActive || hasTrail || hasBursts || hasDrop || hasInactive || hasDim;
         if (!hasAnything && lastWasEmpty) {
             return false;
         }
 
-        bool ambientAnim = in.targetBorder.has_value() &&
-                           (std::abs(cfg.gradientSpeed) > 0.0001f || cfg.borderShimmer || cfg.glowBreathe);
+        bool ambientAnim = (in.targetBorder.has_value() &&
+                           (std::abs(cfg.gradientSpeed) > 0.0001f || cfg.borderShimmer || cfg.glowBreathe)) ||
+                           (cfg.xmasGiftWrap && (in.targetBorder.has_value() || inactTotal > 0));
 
         if (in.targetBorder.has_value()) {
             D2D1_RECT_F dst = toLocal(*in.targetBorder);
@@ -1904,7 +1962,7 @@ public:
                 }
             }
 
-            if (!hudActive && !sweepActive && !pulseActive && !splitActive && !hasTrail &&
+            if (!hudActive && !sweepActive && !pulseActive && !splitActive && !santaActive && !hasTrail &&
                 !hasBursts && !hasDrop && !gliding && !ambientAnim && !lastWasEmpty &&
                 lastDrawnHadBorder && lastCfgVersion == cfgVersion &&
                 lastDrawnAccent == in.accentKind &&
@@ -2047,10 +2105,96 @@ public:
                              in.inactiveRects, shaderInactCount, overwriteTarget);
         }
 
-        // ---- Pass 3 (foreground): pulse ripple + split HUD + workspace sweep + frosted pill HUD ----
-        bool needPass3 = pulseActive || splitActive || sweepActive || hudActive;
+    // ---- Pass 3 (foreground): pulse ripple + split HUD + workspace sweep + gift bows + frosted pill HUD ----
+        // Crisp Direct2D satin holiday bow perched on top center of a window frame
+        auto drawGiftBow = [&](const D2D1_RECT_F& r, float sc, bool isActive) {
+            if (!d2dCtx || !d2dFactory) return;
+            float bw = (isActive ? 1.0f : 0.84f) * sc;
+            float cx = (r.left + r.right) * 0.5f;
+            float cy = std::max(r.top + 1.0f * sc, 11.5f * bw);
+
+            ComPtr<ID2D1SolidColorBrush> brShadow, brCrimson, brDark, brGold, brIvory;
+            d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.04f, 0.02f, 0.03f, 0.45f), &brShadow);
+            d2dCtx->CreateSolidColorBrush(isActive ? D2D1::ColorF(0.910f, 0.282f, 0.333f, 1.0f)
+                                                   : D2D1::ColorF(0.760f, 0.230f, 0.280f, 0.96f), &brCrimson);
+            d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.56f, 0.11f, 0.16f, 0.85f), &brDark);
+            d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.898f, 0.706f, 0.329f, isActive ? 1.0f : 0.92f), &brGold);
+            d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.98f, 0.95f, 0.91f, 0.78f), &brIvory);
+            if (!brShadow || !brCrimson || !brDark || !brGold || !brIvory) return;
+
+            float ribHalfW = std::min((r.right - r.left) * 0.38f, 44.0f * bw);
+            D2D1_RECT_F topRib = D2D1::RectF(cx - ribHalfW, cy - 2.2f * bw, cx + ribHalfW, cy + 2.2f * bw);
+            d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(topRib, 2.0f * bw, 2.0f * bw), brCrimson.Get());
+            d2dCtx->DrawLine(D2D1::Point2F(topRib.left + 2 * bw, topRib.top + 0.5f * bw),
+                             D2D1::Point2F(topRib.right - 2 * bw, topRib.top + 0.5f * bw),
+                             brGold.Get(), 0.9f * bw);
+
+            d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy + 4.0f * bw), 20.0f * bw, 6.5f * bw), brShadow.Get());
+
+            auto drawTail = [&](float side) {
+                ComPtr<ID2D1PathGeometry> geo;
+                ComPtr<ID2D1GeometrySink> sink;
+                if (FAILED(d2dFactory->CreatePathGeometry(&geo)) || FAILED(geo->Open(&sink))) return;
+                sink->BeginFigure(D2D1::Point2F(cx + side * 2.0f * bw, cy + 1.5f * bw), D2D1_FIGURE_BEGIN_FILLED);
+                sink->AddLine(D2D1::Point2F(cx + side * 15.5f * bw, cy + 17.5f * bw));
+                sink->AddLine(D2D1::Point2F(cx + side * 10.2f * bw, cy + 15.2f * bw));
+                sink->AddLine(D2D1::Point2F(cx + side * 7.8f * bw, cy + 20.5f * bw));
+                sink->AddLine(D2D1::Point2F(cx + side * 1.2f * bw, cy + 4.0f * bw));
+                sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+                sink->Close();
+                d2dCtx->FillGeometry(geo.Get(), brCrimson.Get());
+                d2dCtx->DrawGeometry(geo.Get(), brGold.Get(), 1.0f * bw);
+            };
+            drawTail(-1.0f);
+            drawTail(1.0f);
+
+            auto drawLoop = [&](float side) {
+                ComPtr<ID2D1PathGeometry> geo;
+                ComPtr<ID2D1GeometrySink> sink;
+                if (FAILED(d2dFactory->CreatePathGeometry(&geo)) || FAILED(geo->Open(&sink))) return;
+                sink->BeginFigure(D2D1::Point2F(cx + side * 2.0f * bw, cy - 1.0f * bw), D2D1_FIGURE_BEGIN_FILLED);
+                sink->AddBezier(D2D1::BezierSegment(
+                    D2D1::Point2F(cx + side * 12.0f * bw, cy - 15.5f * bw),
+                    D2D1::Point2F(cx + side * 27.0f * bw, cy - 13.0f * bw),
+                    D2D1::Point2F(cx + side * 23.0f * bw, cy + 0.5f * bw)));
+                sink->AddBezier(D2D1::BezierSegment(
+                    D2D1::Point2F(cx + side * 20.0f * bw, cy + 10.5f * bw),
+                    D2D1::Point2F(cx + side * 9.0f * bw, cy + 6.5f * bw),
+                    D2D1::Point2F(cx + side * 2.0f * bw, cy + 2.5f * bw)));
+                sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+                sink->Close();
+                d2dCtx->FillGeometry(geo.Get(), brCrimson.Get());
+                d2dCtx->DrawGeometry(geo.Get(), brGold.Get(), 1.25f * bw);
+                d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx + side * 11.5f * bw, cy - 1.5f * bw), 5.5f * bw, 2.3f * bw), brDark.Get());
+                d2dCtx->DrawLine(D2D1::Point2F(cx + side * 7.5f * bw, cy - 6.8f * bw),
+                                 D2D1::Point2F(cx + side * 16.5f * bw, cy - 5.2f * bw),
+                                 brIvory.Get(), 1.1f * bw);
+            };
+            drawLoop(-1.0f);
+            drawLoop(1.0f);
+
+            D2D1_RECT_F knot = D2D1::RectF(cx - 5.4f * bw, cy - 4.8f * bw, cx + 5.4f * bw, cy + 5.4f * bw);
+            d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(knot, 3.8f * bw, 3.8f * bw), brGold.Get());
+            d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(knot, 3.8f * bw, 3.8f * bw), brDark.Get(), 0.9f * bw);
+            d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx - 1.4f * bw, cy - 1.8f * bw), 1.7f * bw, 1.0f * bw), brIvory.Get());
+        };
+        bool hasBows = cfg.xmasGiftWrap && (in.targetBorder.has_value() || inactTotal > 0);
+        bool needPass3 = pulseActive || splitActive || sweepActive || hudActive || santaActive || hasBows;
         if (needPass3) {
             d2dCtx->BeginDraw();
+
+            // 3.0 Holiday gift bows perched on top of EVERY visible window (inactive + active)
+            if (hasBows) {
+                if (in.inactiveRects) {
+                    for (size_t k = 0; k < inactTotal; ++k) {
+                        D2D1_RECT_F ir = toLocal((*in.inactiveRects)[k]);
+                        drawGiftBow(ir, s, false);
+                    }
+                }
+                if (in.targetBorder.has_value()) {
+                    drawGiftBow(curRect, s, true);
+                }
+            }
 
             // 3a. Focus Pulse Ripple
             if (pulseActive) {
@@ -2241,6 +2385,221 @@ public:
                 }
             }
 
+            // 3e. Festive Santa & Reindeer Fly-By (triggered via Alt+X or `suprctl santa`)
+            if (santaActive && d2dFactory) {
+                double st = std::clamp((now - santaStart) / SANTA_DURATION, 0.0, 1.0);
+                float bx = -320.0f * s + (static_cast<float>(width) + 500.0f * s) * static_cast<float>(st);
+                float by = static_cast<float>(height) * 0.18f +
+                           static_cast<float>(std::sin(st * PI_D * 3.0)) * 28.0f * s;
+                float pitchDeg = static_cast<float>(std::cos(st * PI_D * 3.0)) * 7.5f;
+
+                ComPtr<ID2D1SolidColorBrush> brCrimson, brDarkRed, brGold, brIvory, brDeer, brDark, brSkin, brPine, brGlow, brHud;
+                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.910f, 0.282f, 0.333f, 1.0f), &brCrimson);
+                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.56f, 0.11f, 0.16f, 1.0f), &brDarkRed);
+                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.898f, 0.706f, 0.329f, 1.0f), &brGold);
+                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.97f, 0.945f, 0.905f, 1.0f), &brIvory);
+                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.55f, 0.33f, 0.18f, 1.0f), &brDeer);
+                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.16f, 0.10f, 0.07f, 1.0f), &brDark);
+                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.97f, 0.77f, 0.66f, 1.0f), &brSkin);
+                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.18f, 0.62f, 0.42f, 1.0f), &brPine);
+                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(1.0f, 0.22f, 0.30f, 0.42f), &brGlow);
+                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.08f, 0.07f, 0.07f, 0.80f), &brHud);
+
+                if (brCrimson && brDarkRed && brGold && brIvory && brDeer && brDark && brSkin && brPine && brGlow && brHud) {
+                    // Sparkling stardust trail along the actual curved path behind the sleigh
+                    for (int k = 1; k <= 18; ++k) {
+                        double pt = st - static_cast<double>(k) * 0.011;
+                        if (pt < 0.0) continue;
+                        float tx = -320.0f * s + (static_cast<float>(width) + 500.0f * s) * static_cast<float>(pt) - 52.0f * s;
+                        float ty = static_cast<float>(height) * 0.18f +
+                                   static_cast<float>(std::sin(pt * PI_D * 3.0)) * 28.0f * s +
+                                   static_cast<float>(std::sin(k * 2.7 + now * 6.5)) * (8.0f + k * 0.9f) * s;
+                        float twinkle = static_cast<float>(0.45 + 0.55 * std::sin(now * 14.0 + k * 1.9));
+                        float alpha = (1.0f - static_cast<float>(k) / 19.0f) * twinkle;
+                        float sr = (2.2f + (k % 3) * 1.1f) * s;
+                        auto* sb = (k % 2 == 0) ? brGold.Get() : brIvory.Get();
+                        sb->SetOpacity(alpha);
+                        d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(tx, ty), sr, sr), sb);
+                        if (k % 3 == 0) {
+                            d2dCtx->DrawLine(D2D1::Point2F(tx - sr * 1.9f, ty), D2D1::Point2F(tx + sr * 1.9f, ty), sb, 1.0f * s);
+                            d2dCtx->DrawLine(D2D1::Point2F(tx, ty - sr * 1.9f), D2D1::Point2F(tx, ty + sr * 1.9f), sb, 1.0f * s);
+                        }
+                    }
+                    brGold->SetOpacity(1.0f);
+                    brIvory->SetOpacity(1.0f);
+
+                    d2dCtx->SetTransform(D2D1::Matrix3x2F::Rotation(pitchDeg, D2D1::Point2F(bx, by)));
+
+                    // Harness reins connecting sleigh front to all three reindeer collars
+                    auto drawRein = [&](float x0, float y0, float x1, float y1) {
+                        ComPtr<ID2D1PathGeometry> geo;
+                        ComPtr<ID2D1GeometrySink> sink;
+                        if (FAILED(d2dFactory->CreatePathGeometry(&geo)) || FAILED(geo->Open(&sink))) return;
+                        sink->BeginFigure(D2D1::Point2F(bx + x0 * s, by + y0 * s), D2D1_FIGURE_BEGIN_HOLLOW);
+                        sink->AddQuadraticBezier(D2D1::QuadraticBezierSegment(
+                            D2D1::Point2F(bx + (x0 + x1) * 0.5f * s, by + (std::max(y0, y1) + 9.0f) * s),
+                            D2D1::Point2F(bx + x1 * s, by + y1 * s)));
+                        sink->EndFigure(D2D1_FIGURE_END_OPEN);
+                        sink->Close();
+                        d2dCtx->DrawGeometry(geo.Get(), brGold.Get(), 1.3f * s);
+                    };
+
+                    float lastCollX = 14.0f, lastCollY = -6.0f;
+                    for (int r = 0; r < 3; ++r) {
+                        float rx = 64.0f + static_cast<float>(r) * 48.0f;
+                        double gp = now * 16.0 + static_cast<double>(r) * 1.15;
+                        float bob = static_cast<float>(std::sin(gp)) * 4.5f;
+                        float leg = static_cast<float>(std::sin(gp)) * 8.5f;
+                        float ry = -4.0f + bob - static_cast<float>(r) * 2.0f;
+
+                        drawRein(lastCollX, lastCollY, rx + 7.0f, ry - 5.0f);
+                        lastCollX = rx + 7.0f;
+                        lastCollY = ry - 5.0f;
+
+                        // Galloping legs
+                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx - 9.0f) * s, by + (ry + 4.0f) * s),
+                                         D2D1::Point2F(bx + (rx - 14.0f - leg) * s, by + (ry + 16.0f) * s),
+                                         brDeer.Get(), 2.4f * s);
+                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx - 6.0f) * s, by + (ry + 4.0f) * s),
+                                         D2D1::Point2F(bx + (rx - 10.0f - leg * 0.6f) * s, by + (ry + 15.0f) * s),
+                                         brDark.Get(), 2.0f * s);
+                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 7.0f) * s, by + (ry + 4.0f) * s),
+                                         D2D1::Point2F(bx + (rx + 12.0f + leg) * s, by + (ry + 15.0f) * s),
+                                         brDeer.Get(), 2.4f * s);
+                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 4.0f) * s, by + (ry + 4.0f) * s),
+                                         D2D1::Point2F(bx + (rx + 9.0f + leg * 0.6f) * s, by + (ry + 14.0f) * s),
+                                         brDark.Get(), 2.0f * s);
+
+                        // Tail, body, neck, head, crimson collar, antlers
+                        d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx - 13.0f) * s, by + (ry - 3.0f) * s), 3.2f * s, 2.0f * s), brIvory.Get());
+                        d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + rx * s, by + ry * s), 13.5f * s, 7.0f * s), brDeer.Get());
+                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 7.0f) * s, by + (ry - 2.0f) * s),
+                                         D2D1::Point2F(bx + (rx + 13.0f) * s, by + (ry - 12.0f) * s),
+                                         brDeer.Get(), 6.0f * s);
+                        d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx + 15.5f) * s, by + (ry - 13.5f) * s), 7.0f * s, 4.4f * s), brDeer.Get());
+                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 5.5f) * s, by + (ry - 3.0f) * s),
+                                         D2D1::Point2F(bx + (rx + 11.5f) * s, by + (ry - 7.5f) * s),
+                                         brCrimson.Get(), 2.8f * s);
+                        d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx + 16.5f) * s, by + (ry - 14.5f) * s), 1.1f * s, 1.1f * s), brDark.Get());
+
+                        // Branching antlers
+                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 12.5f) * s, by + (ry - 16.5f) * s),
+                                         D2D1::Point2F(bx + (rx + 6.5f) * s, by + (ry - 26.5f) * s),
+                                         brGold.Get(), 1.6f * s);
+                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 9.5f) * s, by + (ry - 21.5f) * s),
+                                         D2D1::Point2F(bx + (rx + 14.5f) * s, by + (ry - 25.0f) * s),
+                                         brGold.Get(), 1.3f * s);
+                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 8.0f) * s, by + (ry - 24.0f) * s),
+                                         D2D1::Point2F(bx + (rx + 4.0f) * s, by + (ry - 22.5f) * s),
+                                         brGold.Get(), 1.2f * s);
+
+                        // Rudolph's glowing pulsing nose on lead reindeer
+                        if (r == 2) {
+                            float pulseN = static_cast<float>(0.65 + 0.35 * std::sin(now * 14.0));
+                            brGlow->SetOpacity(0.55f * pulseN);
+                            d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx + 22.5f) * s, by + (ry - 13.0f) * s), 8.5f * s, 8.5f * s), brGlow.Get());
+                            d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx + 22.5f) * s, by + (ry - 13.0f) * s), 2.8f * s, 2.8f * s), brCrimson.Get());
+                        } else {
+                            d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx + 22.0f) * s, by + (ry - 13.0f) * s), 1.8f * s, 1.8f * s), brDark.Get());
+                        }
+                    }
+
+                    // Golden sleigh runners + support struts
+                    {
+                        ComPtr<ID2D1PathGeometry> geo;
+                        ComPtr<ID2D1GeometrySink> sink;
+                        if (SUCCEEDED(d2dFactory->CreatePathGeometry(&geo)) && SUCCEEDED(geo->Open(&sink))) {
+                            sink->BeginFigure(D2D1::Point2F(bx - 64.0f * s, by + 16.0f * s), D2D1_FIGURE_BEGIN_HOLLOW);
+                            sink->AddLine(D2D1::Point2F(bx + 12.0f * s, by + 16.0f * s));
+                            sink->AddBezier(D2D1::BezierSegment(
+                                D2D1::Point2F(bx + 28.0f * s, by + 16.0f * s),
+                                D2D1::Point2F(bx + 32.0f * s, by + 2.0f * s),
+                                D2D1::Point2F(bx + 21.0f * s, by + 2.0f * s)));
+                            sink->EndFigure(D2D1_FIGURE_END_OPEN);
+                            sink->Close();
+                            d2dCtx->DrawGeometry(geo.Get(), brGold.Get(), 3.0f * s);
+                        }
+                    }
+                    d2dCtx->DrawLine(D2D1::Point2F(bx - 42.0f * s, by + 6.0f * s), D2D1::Point2F(bx - 42.0f * s, by + 16.0f * s), brGold.Get(), 2.2f * s);
+                    d2dCtx->DrawLine(D2D1::Point2F(bx - 6.0f * s, by + 6.0f * s), D2D1::Point2F(bx - 6.0f * s, by + 16.0f * s), brGold.Get(), 2.2f * s);
+
+                    // Gift sack & wrapped presents behind Santa
+                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 46.0f * s, by - 12.0f * s), 16.0f * s, 14.0f * s), brDarkRed.Get());
+                    d2dCtx->FillRectangle(D2D1::RectF(bx - 52.0f * s, by - 27.0f * s, bx - 40.0f * s, by - 17.0f * s), brPine.Get());
+                    d2dCtx->DrawLine(D2D1::Point2F(bx - 46.0f * s, by - 27.0f * s), D2D1::Point2F(bx - 46.0f * s, by - 17.0f * s), brGold.Get(), 1.8f * s);
+                    d2dCtx->FillRectangle(D2D1::RectF(bx - 42.0f * s, by - 24.0f * s, bx - 32.0f * s, by - 16.0f * s), brGold.Get());
+                    d2dCtx->DrawLine(D2D1::Point2F(bx - 37.0f * s, by - 24.0f * s), D2D1::Point2F(bx - 37.0f * s, by - 16.0f * s), brCrimson.Get(), 1.6f * s);
+
+                    // Santa torso, belt, waving arm, head, flowing beard & hat with bouncing pom-pom
+                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 21.0f * s, by - 10.0f * s), 11.5f * s, 12.5f * s), brCrimson.Get());
+                    d2dCtx->DrawLine(D2D1::Point2F(bx - 30.0f * s, by - 8.0f * s), D2D1::Point2F(bx - 12.0f * s, by - 8.0f * s), brDark.Get(), 3.0f * s);
+                    d2dCtx->FillRectangle(D2D1::RectF(bx - 20.0f * s, by - 10.0f * s, bx - 15.0f * s, by - 6.0f * s), brGold.Get());
+                    float wave = static_cast<float>(std::sin(now * 10.0)) * 5.0f;
+                    d2dCtx->DrawLine(D2D1::Point2F(bx - 18.0f * s, by - 15.0f * s),
+                                     D2D1::Point2F(bx - 7.0f * s, by - (24.0f + wave) * s), brCrimson.Get(), 5.0f * s);
+                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 6.5f * s, by - (24.5f + wave) * s), 3.0f * s, 3.0f * s), brIvory.Get());
+                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 19.0f * s, by - 25.0f * s), 7.5f * s, 7.5f * s), brSkin.Get());
+                    float beardBob = static_cast<float>(std::sin(now * 9.0)) * 1.4f;
+                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 15.0f * s, by - (20.5f - beardBob) * s), 7.2f * s, 5.5f * s), brIvory.Get());
+                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 15.5f * s, by - 26.5f * s), 1.1f * s, 1.1f * s), brDark.Get());
+                    // Floppy Santa hat
+                    {
+                        ComPtr<ID2D1PathGeometry> geo;
+                        ComPtr<ID2D1GeometrySink> sink;
+                        if (SUCCEEDED(d2dFactory->CreatePathGeometry(&geo)) && SUCCEEDED(geo->Open(&sink))) {
+                            sink->BeginFigure(D2D1::Point2F(bx - 26.5f * s, by - 29.0f * s), D2D1_FIGURE_BEGIN_FILLED);
+                            sink->AddLine(D2D1::Point2F(bx - 12.0f * s, by - 29.0f * s));
+                            sink->AddLine(D2D1::Point2F(bx - (32.0f + beardBob) * s, by - (38.0f + beardBob) * s));
+                            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+                            sink->Close();
+                            d2dCtx->FillGeometry(geo.Get(), brCrimson.Get());
+                        }
+                    }
+                    d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(bx - 27.5f * s, by - 31.0f * s, bx - 11.0f * s, by - 27.0f * s), 2.0f * s, 2.0f * s), brIvory.Get());
+                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - (33.5f + beardBob) * s, by - (38.0f + beardBob) * s), 3.0f * s, 3.0f * s), brIvory.Get());
+
+                    // Ornate crimson & gold sleigh body
+                    {
+                        ComPtr<ID2D1PathGeometry> geo;
+                        ComPtr<ID2D1GeometrySink> sink;
+                        if (SUCCEEDED(d2dFactory->CreatePathGeometry(&geo)) && SUCCEEDED(geo->Open(&sink))) {
+                            sink->BeginFigure(D2D1::Point2F(bx - 58.0f * s, by - 12.0f * s), D2D1_FIGURE_BEGIN_FILLED);
+                            sink->AddBezier(D2D1::BezierSegment(
+                                D2D1::Point2F(bx - 64.0f * s, by + 6.0f * s),
+                                D2D1::Point2F(bx - 42.0f * s, by + 10.0f * s),
+                                D2D1::Point2F(bx - 12.0f * s, by + 10.0f * s)));
+                            sink->AddLine(D2D1::Point2F(bx + 12.0f * s, by + 6.0f * s));
+                            sink->AddBezier(D2D1::BezierSegment(
+                                D2D1::Point2F(bx + 18.0f * s, by - 8.0f * s),
+                                D2D1::Point2F(bx + 6.0f * s, by - 10.0f * s),
+                                D2D1::Point2F(bx + 2.0f * s, by - 3.0f * s)));
+                            sink->AddLine(D2D1::Point2F(bx - 44.0f * s, by - 3.0f * s));
+                            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+                            sink->Close();
+                            d2dCtx->FillGeometry(geo.Get(), brCrimson.Get());
+                            d2dCtx->DrawGeometry(geo.Get(), brGold.Get(), 2.0f * s);
+                        }
+                    }
+
+                    d2dCtx->SetTransform(D2D1::Matrix3x2F::Identity());
+
+                    // Floating "Ho! Ho! Ho!" capsule trailing above the sleigh
+                    ensureDWriteFonts();
+                    if (dwSmallFont) {
+                        float msgA = 1.0f;
+                        if (st < 0.14) msgA = static_cast<float>(st / 0.14);
+                        else if (st > 0.86) msgA = static_cast<float>((1.0 - st) / 0.14);
+                        D2D1_RECT_F pill = D2D1::RectF(bx - 144.0f * s, by - 56.0f * s, bx - 52.0f * s, by - 30.0f * s);
+                        brHud->SetOpacity(0.84f * msgA);
+                        brGold->SetOpacity(0.95f * msgA);
+                        d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(pill, 13.0f * s, 13.0f * s), brHud.Get());
+                        d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(pill, 13.0f * s, 13.0f * s), brGold.Get(), 1.2f * s);
+                        d2dCtx->DrawTextW(L"Ho! Ho! Ho!", 11, dwSmallFont.Get(), pill, brGold.Get());
+                        brGold->SetOpacity(1.0f);
+                    }
+                }
+            }
+
             HRESULT hr3 = d2dCtx->EndDraw();
             if (hr3 == D2DERR_RECREATE_TARGET) {
                 releaseDeviceResources();
@@ -2263,7 +2622,7 @@ public:
         lastDrawnInactiveCount = inactTotal;
         lastCfgVersion = cfgVersion;
 
-        return hudActive || sweepActive || pulseActive || splitActive ||
+        return hudActive || sweepActive || pulseActive || splitActive || santaActive ||
                hasTrail || hasBursts || gliding || ambientAnim;
     }
 
@@ -4284,10 +4643,10 @@ static void showTrayMenu(HWND hwnd) {
 
     HMENU themeMenu = CreatePopupMenu();
     if (themeMenu) {
-        static const wchar_t* kLabels[6] = {
-            L"Peach Neon", L"Catppuccin", L"Tokyo Night", L"Cyberpunk", L"Nord", L"Mono"
+        static const wchar_t* kLabels[7] = {
+            L"Peach Neon", L"Catppuccin", L"Tokyo Night", L"Cyberpunk", L"Nord", L"Mono", L"Christmas (XMAS)"
         };
-        for (int i = 0; i < 6; ++i) {
+        for (int i = 0; i < 7; ++i) {
             AppendMenuW(themeMenu, MF_STRING, ID_TRAY_THEME_BASE + i, kLabels[i]);
         }
         AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(themeMenu), L"Theme (Live)");
@@ -4368,6 +4727,10 @@ static std::string executeAction(std::string action, std::string args) {
     } else if (action == "killactive") {
         HWND h = g_focusedHwnd ? g_focusedHwnd : GetForegroundWindow();
         if (h && !isOverlayHwnd(h) && h != g_msgHwnd) PostMessageW(h, WM_CLOSE, 0, 0);
+    } else if (action == "santa" || action == "flysanta" || action == "hohoho") {
+        if (GpuOverlay* ov = overlayForMon(g_focusedMonIdx)) {
+            ov->triggerSanta();
+        }
     } else if (action == "reload") {
         reloadConfigLive();
     } else if (action == "exit") {
@@ -4607,9 +4970,9 @@ static LRESULT CALLBACK MsgWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             unhideAllWindows();
             broadcastState();
         } else if (cmd == ID_TRAY_EXIT) cleanExit();
-        else if (cmd >= ID_TRAY_THEME_BASE && cmd < ID_TRAY_THEME_BASE + 6) {
-            static const char* kThemes[6] = {
-                "peach-neon", "catppuccin", "tokyo", "cyberpunk", "nord", "mono"
+        else if (cmd >= ID_TRAY_THEME_BASE && cmd < ID_TRAY_THEME_BASE + 7) {
+            static const char* kThemes[7] = {
+                "peach-neon", "catppuccin", "tokyo", "cyberpunk", "nord", "mono", "xmas"
             };
             applyThemeLiveFromTray(kThemes[cmd - ID_TRAY_THEME_BASE]);
         }

@@ -203,6 +203,312 @@ kbd {
   white-space: nowrap;
 }
 
+/* Seasonal Christmas theme overrides (crimson -> champagne gold -> pine emerald, zero muddy brown) */
+html[data-theme="xmas"] {
+  --c1: #e84855;
+  --c2: #e5b454;
+  --c3: #2fa86e;
+  --c-float-1: #f4f7fa;
+  --c-float-2: #b8c4d0;
+  --c-scratch-1: #34b878;
+  --c-scratch-2: #dc4c5b;
+  --c-inact: #33443a;
+  --status-ok: #7bc49b;
+  --status-warn: #f0c46b;
+  --status-err: #f0737e;
+  --grad: linear-gradient(125deg, #e84855, #e5b454, #2fa86e);
+  --grad-btn: linear-gradient(125deg, #e84855, #e5b454);
+  --conic: conic-gradient(from 0deg, #e84855, #e5b454, #2fa86e, #e5b454, #e84855);
+}
+
+.snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+html[data-theme="xmas"] .snow-canvas {
+  opacity: 1;
+}
+
+/* Alt+C flying Santa overlay (compositor-only transforms, zero layout shift) */
+.santa-flyby {
+  position: fixed;
+  top: 13vh;
+  left: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-380px, 0, 0);
+  will-change: transform, opacity;
+}
+
+.santa-flyby.is-flying {
+  animation: santaSoar 4.4s linear forwards;
+}
+
+.santa-svg {
+  width: clamp(230px, 28vw, 330px);
+  height: auto;
+  overflow: visible;
+}
+
+.santa-msg {
+  position: absolute;
+  top: -18px;
+  left: 8px;
+  padding: 0.22rem 0.72rem;
+  border-radius: 999px;
+  background: rgba(16, 14, 13, 0.88);
+  border: 1px solid #e5b454;
+  color: #e5b454;
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.santa-trail {
+  position: absolute;
+  left: -96px;
+  top: 52%;
+  width: 112px;
+  height: 28px;
+  pointer-events: none;
+}
+
+.santa-trail span {
+  position: absolute;
+  border-radius: 50%;
+  background: #e5b454;
+  animation: santaTwinkle 0.65s ease-in-out infinite alternate;
+}
+
+.santa-trail span:nth-child(1) { left: 82px; top: 6px; width: 6px; height: 6px; }
+.santa-trail span:nth-child(2) { left: 64px; top: 16px; width: 5px; height: 5px; background: #f7f1e7; animation-delay: 0.14s; }
+.santa-trail span:nth-child(3) { left: 46px; top: 4px; width: 4.5px; height: 4.5px; animation-delay: 0.28s; }
+.santa-trail span:nth-child(4) { left: 30px; top: 14px; width: 4px; height: 4px; background: #f7f1e7; animation-delay: 0.42s; }
+.santa-trail span:nth-child(5) { left: 16px; top: 8px; width: 3px; height: 3px; animation-delay: 0.18s; }
+.santa-trail span:nth-child(6) { left: 2px; top: 15px; width: 2.5px; height: 2.5px; background: #f7f1e7; animation-delay: 0.34s; }
+
+.santa-flyby.is-flying .deer-1 { animation: deerGallop 0.42s ease-in-out infinite alternate; }
+.santa-flyby.is-flying .deer-2 { animation: deerGallop 0.42s ease-in-out 0.14s infinite alternate; }
+.santa-flyby.is-flying .deer-3 { animation: deerGallop 0.42s ease-in-out 0.28s infinite alternate; }
+.santa-flyby.is-flying .rudolph-glow { animation: rudolphPulse 0.45s ease-in-out infinite alternate; }
+
+@keyframes santaSoar {
+  0% { opacity: 0; transform: translate3d(-380px, 14px, 0) rotate(-3deg); }
+  5% { opacity: 1; }
+  20% { transform: translate3d(20vw, -22px, 0) rotate(-6deg); }
+  40% { transform: translate3d(44vw, 24px, 0) rotate(5deg); }
+  60% { transform: translate3d(68vw, -20px, 0) rotate(-5deg); }
+  80% { transform: translate3d(90vw, 18px, 0) rotate(4deg); }
+  94% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(calc(100vw + 120px), -8px, 0) rotate(-2deg); }
+}
+
+@keyframes deerGallop {
+  from { transform: translate(var(--dx, 0px), var(--dy, 0px)); }
+  to { transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 5px)); }
+}
+
+.deer-1 { --dx: 148px; --dy: 52px; }
+.deer-2 { --dx: 202px; --dy: 48px; }
+.deer-3 { --dx: 256px; --dy: 44px; }
+
+@keyframes santaTwinkle {
+  from { opacity: 0.25; transform: scale(0.7); }
+  to { opacity: 0.95; transform: scale(1.25); }
+}
+
+@keyframes rudolphPulse {
+  from { opacity: 0.35; }
+  to { opacity: 0.85; }
+}
+
+.mock-bar-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.santa-trigger-btn {
+  display: none;
+  border-color: color-mix(in srgb, #e5b454 45%, var(--border-strong));
+  color: #e5b454;
+}
+
+html[data-theme="xmas"] .santa-trigger-btn {
+  display: inline-flex;
+}
+
+.santa-trigger-btn:hover {
+  border-color: #e84855;
+  background: rgba(232, 72, 85, 0.14);
+}
+
+/* Holiday gift-wrapper borders, patterned window wraps & satin ribbon bows */
+.showcase-bow,
+.tile-bow {
+  display: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.showcase-bow {
+  position: absolute;
+  top: -21px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(68px, 9vw, 90px);
+  height: auto;
+  z-index: 6;
+  filter: drop-shadow(0 6px 10px rgba(10, 4, 6, 0.55));
+}
+
+.tile-bow {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: auto;
+  z-index: 5;
+  filter: drop-shadow(0 3px 6px rgba(10, 4, 6, 0.52));
+}
+
+html[data-theme="xmas"] .showcase-bow,
+html[data-theme="xmas"] .tile-bow {
+  display: block;
+}
+
+html[data-theme="xmas"] .showcase-border {
+  padding: 5px;
+  box-shadow:
+    0 32px 84px -16px rgba(47, 168, 110, 0.34),
+    0 12px 34px -10px rgba(232, 72, 85, 0.36);
+}
+
+html[data-theme="xmas"] .showcase-ring-spin {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  animation: none;
+  transform: translate(-50%, -50%);
+  background: repeating-linear-gradient(
+    135deg,
+    #258057 0px 14px,
+    #e5b454 14px 16.5px,
+    #e84855 16.5px 34px,
+    #e5b454 34px 36.5px,
+    #258057 36.5px 49px,
+    #f7f1e7 49px 51px,
+    #258057 51px 56px
+  );
+}
+
+html[data-theme="xmas"] .mock-active-ring {
+  display: none;
+}
+
+html[data-theme="xmas"] .mock-ws-stage {
+  inset: 28px 16px 86px 16px;
+}
+
+html[data-theme="xmas"] .mock-layout {
+  gap: 20px 14px;
+}
+
+html[data-theme="xmas"] .mock-tile,
+html[data-theme="xmas"] .mock-scratchpad {
+  overflow: visible;
+  border: 3px solid transparent;
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      #11271e 0px 14px,
+      #3a2f18 14px 15.5px,
+      #331519 15.5px 29px,
+      #3a2f18 29px 30.5px,
+      #11271e 30.5px 42px,
+      #2a2d2b 42px 43px,
+      #11271e 43px 46px
+    ),
+    repeating-linear-gradient(
+      135deg,
+      #258057 0px 10px,
+      #e5b454 10px 12px,
+      #e84855 12px 24px,
+      #e5b454 24px 26px,
+      #258057 26px 34px,
+      #f7f1e7 34px 35.5px,
+      #258057 35.5px 38px
+    );
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+}
+
+html[data-theme="xmas"] .mock-tile:not(.is-focused) {
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      #0c1c15 0px 14px,
+      #282113 14px 15.5px,
+      #241013 15.5px 29px,
+      #282113 29px 30.5px,
+      #0c1c15 30.5px 42px,
+      #202321 42px 43px,
+      #0c1c15 43px 46px
+    ),
+    repeating-linear-gradient(
+      135deg,
+      #1f6b49 0px 10px,
+      #c69b46 10px 12px,
+      #c03946 12px 24px,
+      #c69b46 24px 26px,
+      #1f6b49 26px 34px,
+      #dcd5ca 34px 35.5px,
+      #1f6b49 35.5px 38px
+    );
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+}
+
+html[data-theme="xmas"] .mock-tile.is-focused {
+  box-shadow:
+    0 0 0 1px rgba(229, 180, 84, 0.48),
+    0 10px 26px -6px rgba(232, 72, 85, 0.42);
+}
+
+html[data-theme="xmas"] .mock-scratchpad {
+  box-shadow:
+    0 0 0 1px rgba(229, 180, 84, 0.56),
+    0 0 32px -6px rgba(47, 168, 110, 0.42),
+    0 24px 54px -10px rgba(20, 8, 12, 0.84);
+}
+
+html[data-theme="xmas"] .mock-tile .tile-chrome,
+html[data-theme="xmas"] .mock-scratchpad .tile-chrome {
+  border-top-left-radius: 9px;
+  border-top-right-radius: 9px;
+  background: rgba(12, 16, 14, 0.62);
+  border-bottom-color: rgba(229, 180, 84, 0.22);
+}
+
+html[data-theme="xmas"] .mock-tile .tile-body,
+html[data-theme="xmas"] .mock-scratchpad .scratch-body {
+  border-bottom-left-radius: 9px;
+  border-bottom-right-radius: 9px;
+  overflow: hidden;
+  background: rgba(10, 9, 9, 0.34);
+}
+
 /* Compositor-only scroll progress bar (scaleX, zero layout repaint) */
 .scroll-progress {
   position: fixed;
@@ -658,6 +964,15 @@ kbd {
   );
 }
 
+.showcase-frame {
+  position: relative;
+  z-index: 1;
+  transform: scale(0.9);
+  transform-origin: center center;
+  will-change: transform;
+  transition: transform 1s cubic-bezier(0.9, -1, 0.065, 1.8);
+}
+
 .showcase-border {
   position: relative;
   z-index: 1;
@@ -666,10 +981,6 @@ kbd {
   overflow: hidden;
   isolation: isolate;
   box-shadow: var(--shadow-showcase);
-  transform: scale(0.9);
-  transform-origin: center center;
-  will-change: transform;
-  transition: transform 1s cubic-bezier(0.9, -1, 0.065, 1.8);
 }
 
 .showcase-ring-spin {
@@ -710,9 +1021,9 @@ kbd {
   touch-action: pan-y;
 }
 
-.showcase-shell.is-in-focus .showcase-border,
-.showcase-shell:hover .showcase-border,
-.showcase-shell:focus-within .showcase-border {
+.showcase-shell.is-in-focus .showcase-frame,
+.showcase-shell:hover .showcase-frame,
+.showcase-shell:focus-within .showcase-frame {
   transform: scale(1);
 }
 
@@ -2206,8 +2517,16 @@ kbd {
     min-height: 496px;
   }
 
+  html[data-theme="xmas"] .mock-desktop {
+    min-height: 540px;
+  }
+
   .mock-layout {
     gap: 8px;
+  }
+
+  html[data-theme="xmas"] .mock-layout {
+    gap: 20px;
   }
 
   .layout-3,
@@ -2271,6 +2590,10 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .snow-canvas {
+    display: none;
+  }
+
   .showcase-ring-spin,
   .mock-ring-spin,
   .eq span,
@@ -2278,7 +2601,7 @@ kbd {
     animation: none;
   }
 
-  .showcase-border {
+  .showcase-frame {
     transform: none;
     transition: none;
   }

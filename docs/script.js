@@ -5,6 +5,21 @@
 
 (() => {
   const THEMES = {
+    xmas: {
+      label: "Christmas (XMAS)",
+      c1: "#E84855",
+      c2: "#E5B454",
+      c3: "#2FA86E",
+      float1: "#F4F7FA",
+      float2: "#B8C4D0",
+      scratch1: "#34B878",
+      scratch2: "#DC4C5B",
+      inact: "#33443A",
+      statusOk: "#7BC49B",
+      statusWarn: "#F0C46B",
+      statusErr: "#F0737E",
+      presetLine: "theme = xmas",
+    },
     "peach-neon": {
       label: "Peach Neon",
       c1: "#FF7E5F",
@@ -124,7 +139,7 @@ suprctl togglefloating
 suprctl movetospecial
 suprctl togglespecial
 suprctl reload`,
-    sha256: `<span class="hl-com"># PowerShell: verify v0.2.0 installer integrity</span>
+    sha256: `<span class="hl-com"># PowerShell: verify v0.2.1 installer integrity</span>
 Get-FileHash .\\Suprland-Setup.exe -Algorithm SHA256
 
 <span class="hl-com"># Expected SHA-256 (GitHub Actions CI build):</span>
@@ -344,9 +359,117 @@ build.bat
   }
 
   themePills.forEach((pill) => {
-    pill.addEventListener("click", () => applyTheme(pill.dataset.themePick));
+    pill.addEventListener("click", () => {
+      applyTheme(pill.dataset.themePick);
+      requestAnimationFrame(() => {
+        if (typeof positionMockRing === "function" && focusedTile) {
+          positionMockRing(focusedTile);
+        }
+      });
+    });
   });
-  applyTheme("peach-neon");
+  applyTheme("xmas");
+
+  // Subtle GPU-friendly snowfall active only while the Christmas theme is selected.
+  const snowCanvas = document.getElementById("snowCanvas");
+  const reduceMotionSnow = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (snowCanvas && !reduceMotionSnow) {
+    const ctx = snowCanvas.getContext("2d");
+    let sw = 0;
+    let sh = 0;
+    let snowRaf = 0;
+    const flakes = [];
+    const COUNT = 44;
+
+    function resizeSnow() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      sw = window.innerWidth;
+      sh = window.innerHeight;
+      snowCanvas.width = Math.max(1, Math.floor(sw * dpr));
+      snowCanvas.height = Math.max(1, Math.floor(sh * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function initFlakes() {
+      flakes.length = 0;
+      for (let i = 0; i < COUNT; i++) {
+        flakes.push({
+          x: Math.random() * sw,
+          y: Math.random() * sh,
+          r: 0.9 + Math.random() * 1.9,
+          vy: 0.28 + Math.random() * 0.55,
+          vx: -0.18 + Math.random() * 0.36,
+          a: 0.16 + Math.random() * 0.34,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
+    function drawSnow() {
+      const active = document.documentElement.dataset.theme === "xmas" && !document.hidden;
+      if (!active) {
+        ctx.clearRect(0, 0, sw, sh);
+        snowRaf = 0;
+        return;
+      }
+      ctx.clearRect(0, 0, sw, sh);
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.phase += 0.012;
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(f.phase) * 0.22;
+        if (f.y > sh + 6) { f.y = -6; f.x = Math.random() * sw; }
+        if (f.x < -8) f.x = sw + 8;
+        if (f.x > sw + 8) f.x = -8;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(244, 239, 235, ${f.a.toFixed(2)})`;
+        ctx.fill();
+      }
+      snowRaf = requestAnimationFrame(drawSnow);
+    }
+
+    function syncSnowLoop() {
+      const shouldRun = document.documentElement.dataset.theme === "xmas" && !document.hidden;
+      if (shouldRun && !snowRaf) snowRaf = requestAnimationFrame(drawSnow);
+    }
+
+    resizeSnow();
+    initFlakes();
+    window.addEventListener("resize", resizeSnow, { passive: true });
+    document.addEventListener("visibilitychange", syncSnowLoop);
+    themePills.forEach((pill) => pill.addEventListener("click", syncSnowLoop));
+    syncSnowLoop();
+  }
+
+  // Alt+C flying Santa shortcut (separate from WM Alt+X, plus button in Christmas theme)
+  const santaFlyby = document.getElementById("santaFlyby");
+  const santaTriggerBtn = document.getElementById("santaTriggerBtn");
+  let santaTimer = 0;
+
+  function launchSanta() {
+    if (!santaFlyby) return;
+    santaFlyby.classList.remove("is-flying");
+    void santaFlyby.offsetWidth;
+    santaFlyby.classList.add("is-flying");
+    if (santaTimer) clearTimeout(santaTimer);
+    santaTimer = setTimeout(() => {
+      santaFlyby.classList.remove("is-flying");
+      santaTimer = 0;
+    }, 4500);
+  }
+
+  if (santaTriggerBtn) {
+    santaTriggerBtn.addEventListener("click", launchSanta);
+  }
+
+  document.addEventListener("keydown", (e) => {
+    const isC = e.key.toLowerCase() === "c" || e.code === "KeyC";
+    if (e.altKey && !e.ctrlKey && !e.metaKey && isC) {
+      e.preventDefault();
+      launchSanta();
+    }
+  }, true);
 
   // ------------------------------------------------------------------------
   // 3. Interactive 5-Workspace Mock Desktop (Compositor Slide + Ring Glide)
