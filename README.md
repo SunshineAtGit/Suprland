@@ -48,7 +48,7 @@
 | | **sꓵprland** | **GlazeWM** | **Komorebi** |
 | :--- | :--- | :--- | :--- |
 | **Stack** | Single-file C++20 (Win32) | Rust | Rust |
-| **Installer Size** | **~1.1 MB** (zero runtime deps) | Larger installer | Larger + config tooling |
+| **Installer Size** | **~1.2 MB** (zero runtime deps) | Larger installer | Larger + config tooling |
 | **Active Borders** | **Single-pass HLSL SDF** conic chase + Gaussian bloom + inner rim | Solid / native frame | Separate border helper |
 | **Built-In Micro-FX** | Trails, open/close bursts, drop-zone preview, split-ratio HUD, dim veil | Minimal | Minimal |
 | **Workspace Pill HUD** | Built-in frosted DirectWrite OSD with window titles | Via Zebar | Via YASB / bar |
@@ -116,7 +116,7 @@ suprland.exe --recover             # Restore any windows left hidden after a cra
 | `Alt + ,` / `Alt + .` | Focus previous / next monitor |
 | `Alt + Shift + ,` / `Alt + Shift + .` | Move focused window to previous / next monitor |
 | `Alt + S` | Send / remove focused window to/from scratchpad |
-| `Alt + Shift + S` *(or `` Alt + ` ``)* | Toggle scratchpad overlay |
+| `Alt + S` *(or `` Alt + ` ``)* | Toggle scratchpad overlay |
 | `Alt + Q` | Close focused window |
 | `Alt + R` | Live reload `suprland.conf` |
 | `Alt + Shift + E` | Restore all hidden windows & cleanly exit **sꓵprland** |
