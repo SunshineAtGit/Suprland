@@ -143,7 +143,7 @@ suprctl reload`,
 Get-FileHash .\\Suprland-Setup.exe -Algorithm SHA256
 
 <span class="hl-com"># Expected SHA-256 (GitHub Actions CI build):</span>
-<span class="hl-hex">8E60B9BEFC604E401DEEAEED2435647E053C8BABBBE6DADAE060B31FA435AC90</span>
+<span class="hl-hex">E3D4C49341BC4B5D14FF35C7A8FE2CE55B590261244603EE1BCE734D1CF86DB8</span>
 
 <span class="hl-com"># Optional silent install / uninstall flags</span>
 .\\Suprland-Setup.exe --silent
