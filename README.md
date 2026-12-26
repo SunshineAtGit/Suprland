@@ -36,13 +36,6 @@
 
 ---
 
-<!-- Drop a 10–15s GIF or screenshot of your desktop into assets/preview.gif and uncomment below -->
-<!--
-<div align="center">
-  <img src="assets/preview.gif" alt="sꓵprland Desktop Showcase" width="90%" />
-</div>
--->
-
 ## ⚡ Why sꓵprland?
 
 | | **sꓵprland** | **GlazeWM** | **Komorebi** |
