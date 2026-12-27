@@ -155,7 +155,7 @@ struct Config {
 
     // Hyprland Eyecandy Pack (HLSL SDF conic border, trails, bursts, dim, HUDs)
     std::string borderStyle = "conic";     // conic | linear
-    bool xmasGiftWrap = false;             // Holiday gift-wrap stripes + bow on every window
+    bool newyearGala = false;              // New Year 2027 brushed gold sheen + HUD badge
     bool glowBreathe = true;
     float innerRim = 0.22f;                // 1px glass inner highlight on active window
     bool borderTrail = true;               // Motion comet trail on glide/swap
@@ -545,7 +545,7 @@ static void addDefaultBinds(Config& cfg) {
     add(MOD_ALT_B, VK_OEM_3, "togglespecial");
     add(MOD_ALT_B, 'Q', "killactive");
     add(MOD_ALT_B, 'R', "reload");
-    add(MOD_ALT_B, 'X', "santa");
+    add(MOD_ALT_B, 'X', "countdown");
     add(MOD_ALT_B | MOD_SHIFT_B, 'E', "exit");
 }
 
@@ -617,55 +617,55 @@ static void applyThemePreset(Config& cfg, std::string name) {
     name = toLowerA(trim(name));
     auto setHex = [](const char* h, ColorRGB& dst) { parseHexColor(h, dst); };
     if (name == "peach-neon" || name == "peach" || name == "default") {
-        cfg.xmasGiftWrap = false;
+        cfg.newyearGala = false;
         setHex("FF7E5F", cfg.col1); setHex("D946EF", cfg.col2); setHex("7C3AED", cfg.col3);
         cfg.useCol3 = true;
         setHex("38BDF8", cfg.colFloat1); setHex("818CF8", cfg.colFloat2);
         setHex("34D399", cfg.colScratch1); setHex("06B6D4", cfg.colScratch2);
         setHex("5B6478", cfg.colInactive);
     } else if (name == "catppuccin" || name == "mocha") {
-        cfg.xmasGiftWrap = false;
+        cfg.newyearGala = false;
         setHex("F5C2E7", cfg.col1); setHex("CBA6F7", cfg.col2); setHex("89B4FA", cfg.col3);
         cfg.useCol3 = true;
         setHex("94E2D5", cfg.colFloat1); setHex("89DCEB", cfg.colFloat2);
         setHex("A6E3A1", cfg.colScratch1); setHex("F9E2AF", cfg.colScratch2);
         setHex("585B70", cfg.colInactive);
     } else if (name == "tokyo" || name == "tokyonight") {
-        cfg.xmasGiftWrap = false;
+        cfg.newyearGala = false;
         setHex("7AA2F7", cfg.col1); setHex("BB9AF7", cfg.col2); setHex("2AC3DE", cfg.col3);
         cfg.useCol3 = true;
         setHex("7DCFFF", cfg.colFloat1); setHex("73DACA", cfg.colFloat2);
         setHex("9ECE6A", cfg.colScratch1); setHex("2AC3DE", cfg.colScratch2);
         setHex("414868", cfg.colInactive);
     } else if (name == "cyberpunk" || name == "neon") {
-        cfg.xmasGiftWrap = false;
+        cfg.newyearGala = false;
         setHex("00F5D4", cfg.col1); setHex("F15BB5", cfg.col2); setHex("FEE440", cfg.col3);
         cfg.useCol3 = true;
         setHex("00BBF9", cfg.colFloat1); setHex("9B5DE5", cfg.colFloat2);
         setHex("00F5D4", cfg.colScratch1); setHex("FEE440", cfg.colScratch2);
         setHex("4B4E6D", cfg.colInactive);
     } else if (name == "nord") {
-        cfg.xmasGiftWrap = false;
+        cfg.newyearGala = false;
         setHex("88C0D0", cfg.col1); setHex("81A1C1", cfg.col2); setHex("B48EAD", cfg.col3);
         cfg.useCol3 = true;
         setHex("8FBCBB", cfg.colFloat1); setHex("5E81AC", cfg.colFloat2);
         setHex("A3BE8C", cfg.colScratch1); setHex("88C0D0", cfg.colScratch2);
         setHex("4C566A", cfg.colInactive);
     } else if (name == "mono" || name == "monochrome") {
-        cfg.xmasGiftWrap = false;
+        cfg.newyearGala = false;
         setHex("FFFFFF", cfg.col1); setHex("94A3B8", cfg.col2); setHex("CBD5E1", cfg.col3);
         cfg.useCol3 = true;
         setHex("E2E8F0", cfg.colFloat1); setHex("64748B", cfg.colFloat2);
         setHex("F8FAFC", cfg.colScratch1); setHex("94A3B8", cfg.colScratch2);
         setHex("475569", cfg.colInactive);
-    } else if (name == "xmas" || name == "christmas" || name == "festive" || name == "santa") {
-        // Crimson -> Champagne Gold -> Pine Emerald + gift-wrap border & ribbon bow on every window
-        cfg.xmasGiftWrap = true;
-        setHex("E84855", cfg.col1); setHex("E5B454", cfg.col2); setHex("2FA86E", cfg.col3);
+    } else if (name == "newyear" || name == "new-year" || name == "gala" || name == "2027") {
+        // Pale Champagne -> Brushed Gold -> Deep Amber + metallic gold sheen & 2027 HUD badge
+        cfg.newyearGala = true;
+        setHex("FFF2B2", cfg.col1); setHex("E5B454", cfg.col2); setHex("C9932B", cfg.col3);
         cfg.useCol3 = true;
-        setHex("F4F7FA", cfg.colFloat1); setHex("B8C4D0", cfg.colFloat2);
-        setHex("34B878", cfg.colScratch1); setHex("DC4C5B", cfg.colScratch2);
-        setHex("33443A", cfg.colInactive);
+        setHex("F8F4EC", cfg.colFloat1); setHex("C8BFA8", cfg.colFloat2);
+        setHex("F2C96B", cfg.colScratch1); setHex("B8860B", cfg.colScratch2);
+        setHex("4A3F2B", cfg.colInactive);
     }
 }
 
@@ -713,7 +713,7 @@ static Config loadConfig() {
                     std::string bs = toLowerA(val);
                     cfg.borderStyle = (bs == "linear") ? "linear" : "conic";
                 }
-                else if (kLow == "xmas_gift_wrap") cfg.xmasGiftWrap = (std::stoi(val) != 0);
+                else if (kLow == "newyear_gala") cfg.newyearGala = (std::stoi(val) != 0);
                 else if (kLow == "col_active_1") parseHexColor(val, cfg.col1);
                 else if (kLow == "col_active_2") parseHexColor(val, cfg.col2);
                 else if (kLow == "col_active_3") {
@@ -944,6 +944,7 @@ struct OverlayFrameInput {
     const std::vector<RECT>* inactiveRects = nullptr;
     std::optional<RECT> dropPreview;
     bool scratchpadVisible = false;
+    bool showCountdown = false;
 };
 
 constexpr int MAX_SHADER_INACTIVE = 8;
@@ -959,7 +960,7 @@ struct alignas(16) BorderShaderCB {
     float uCol3[4];    // r, g, b, innerRimAlpha
     float uDim[4];     // dimAlpha, inactiveStroke, hasActive, inactiveCount
     float uInactCol[4];// inactive r, g, b, alpha
-    float uExtra[4];   // xmasGiftWrap (0|1), reserved...
+    float uExtra[4];   // newyearGala (0|1), reserved...
     float uInactive[MAX_SHADER_INACTIVE][4]; // left, top, right, bottom (px)
 };
 
@@ -978,29 +979,6 @@ cbuffer BorderCB : register(b0) {
     float4 uExtra;
     float4 uInactive[8];
 };
-
-float3 giftWrapPattern(float2 px, float timeSec) {
-    // Diagonal satin holiday wrapping paper: Pine Emerald, Candy Crimson, Champagne Gold & Ivory pinstripes
-    float d = frac((px.x + px.y) / 30.0 - timeSec * 0.06);
-    float3 pine    = float3(0.145, 0.502, 0.341);
-    float3 crimson = float3(0.910, 0.282, 0.333);
-    float3 gold    = float3(0.898, 0.706, 0.329);
-    float3 ivory   = float3(0.970, 0.945, 0.905);
-    float3 c = pine;
-    // Crimson wide ribbon band
-    float rib = smoothstep(0.24, 0.28, d) * (1.0 - smoothstep(0.68, 0.72, d));
-    c = lerp(c, crimson, rib);
-    // Crisp champagne gold foil pinstripes edging the crimson band
-    float g1 = smoothstep(0.20, 0.23, d) * (1.0 - smoothstep(0.26, 0.29, d));
-    float g2 = smoothstep(0.67, 0.70, d) * (1.0 - smoothstep(0.73, 0.76, d));
-    c = lerp(c, gold, saturate(g1 + g2));
-    // Thin ivory candy highlight thread in the pine band
-    float iv = smoothstep(0.88, 0.91, d) * (1.0 - smoothstep(0.94, 0.97, d));
-    c = lerp(c, ivory, iv * 0.88);
-    // Subtle satin sheen
-    float sheen = 0.92 + 0.14 * sin((px.x - px.y) * 0.015 + timeSec * 1.4);
-    return saturate(c * sheen);
-}
 
 struct VSOut {
     float4 pos : SV_POSITION;
@@ -1042,7 +1020,7 @@ float4 PSMain(VSOut i) : SV_TARGET {
         outA = dimMask;
     }
 
-    // 2. Subtle inactive window borders (or gift-wrap ribbons in Christmas theme)
+    // 2. Subtle inactive window borders (up to 8 tiled/floating windows in the same pass)
     int inactCnt = (int)(uDim.w + 0.5);
     if (inactCnt > 0 && uDim.y > 0.1) {
         float inHalf = uDim.y * 0.5;
@@ -1052,10 +1030,9 @@ float4 PSMain(VSOut i) : SV_TARGET {
             float isd = sdRoundBox(i.px, uInactive[k], uScreen.w);
             inMask = max(inMask, saturate(0.5 - (abs(isd) - inHalf)));
         }
-        float ia = inMask * ((uExtra.x > 0.5) ? 0.90 : uInactCol.a);
+        float ia = inMask * uInactCol.a;
         if (ia > 0.001) {
-            float3 ic = (uExtra.x > 0.5) ? giftWrapPattern(i.px, uScreen.z * 0.4) : uInactCol.rgb;
-            outPremul = ic * ia + outPremul * (1.0 - ia);
+            outPremul = uInactCol.rgb * ia + outPremul * (1.0 - ia);
             outA = ia + outA * (1.0 - ia);
         }
     }
@@ -1070,9 +1047,7 @@ float4 PSMain(VSOut i) : SV_TARGET {
 
     // 3. Seamless conic perimeter chase or rotating linear gradient
     float3 gradCol;
-    if (uExtra.x > 0.5) {
-        gradCol = giftWrapPattern(i.px, uScreen.z);
-    } else if (uFlags.y > 0.5) {
+    if (uFlags.y > 0.5) {
         float2 np = p / halfSize;
         float ang = atan2(np.y, np.x);
         float phase = frac((ang / 6.2831853) + uScreen.z * uParams.w * 0.22);
@@ -1096,6 +1071,13 @@ float4 PSMain(VSOut i) : SV_TARGET {
         } else {
             gradCol = lerp(uCol1.rgb, uCol2.rgb, tLin);
         }
+    }
+
+    if (uExtra.x > 0.5) {
+        // Subtle brushed metallic champagne-gold sheen sweeping diagonally across the border
+        float foil = 0.90 + 0.18 * sin((i.px.x + i.px.y) * 0.018 - uScreen.z * 2.2);
+        float glintWave = pow(saturate(0.5 + 0.5 * sin((i.px.x - i.px.y) * 0.009 + uScreen.z * 1.6)), 8.0);
+        gradCol = saturate(gradCol * foil + float3(1.0, 0.96, 0.80) * (glintWave * 0.24));
     }
 
     float halfStroke = max(uParams.x * 0.5, 0.0);
@@ -1186,6 +1168,7 @@ public:
     ComPtr<IDWriteTextFormat> dwPillFont;
     ComPtr<IDWriteTextFormat> dwSmallFont;
     ComPtr<IDWriteTextFormat> dwTitleFont;
+    ComPtr<IDWriteTextFormat> dwCountdownFont;
     ComPtr<IDCompositionDevice> dcompDev;
     ComPtr<IDCompositionTarget> dcompTarget;
     ComPtr<IDCompositionVisual> dcompVisual;
@@ -1206,6 +1189,38 @@ public:
     ComPtr<ID2D1SolidColorBrush> cachedDarkTextBrush;
     ComPtr<ID2D1SolidColorBrush> cachedSheenBrush;
     ComPtr<ID2D1SolidColorBrush> cachedDropFillBrush;
+    ComPtr<ID2D1SolidColorBrush> cachedGoldBrush;
+    ComPtr<ID2D1SolidColorBrush> cachedChampBrush;
+    ComPtr<ID2D1GradientStopCollection> cachedGlassBodyStops;
+    ComPtr<ID2D1LinearGradientBrush> cachedGlassBodyBrush;
+    ComPtr<ID2D1GradientStopCollection> cachedGlassRimStops;
+    ComPtr<ID2D1LinearGradientBrush> cachedGlassRimBrush;
+    ComPtr<ID2D1GradientStopCollection> cachedGlassTextStops;
+    ComPtr<ID2D1LinearGradientBrush> cachedGlassTextBrush;
+    struct CachedWsBackdrop {
+        ComPtr<ID2D1Bitmap> bmp;
+        ComPtr<ID2D1BitmapBrush> brush;
+        int capX = 0, capY = 0;
+    };
+    CachedWsBackdrop wsBackdrops[NUM_WORKSPACES + 1];
+    ComPtr<ID2D1Bitmap> cachedBackdropBmp;
+    ComPtr<ID2D1BitmapBrush> cachedBackdropBrush;
+    ComPtr<ID2D1Bitmap> prevBackdropBmp;
+    ComPtr<ID2D1BitmapBrush> prevBackdropBrush;
+    int prevBackdropCapX = 0, prevBackdropCapY = 0;
+    double backdropXfadeStart = -10.0;
+    double glassTransStart = -10.0;
+    int glassTransDir = 0;
+    bool glassNewPending = false;
+    static constexpr double BACKDROP_XFADE_DUR = 0.22;
+    int backdropCapX = 0, backdropCapY = 0;
+    bool needBackdropCapture = false;
+    bool backdropValid = false;
+    double pendingBackdropRefreshAt = -1.0;
+    bool backdropCaptureAfterPresent = false;
+    int lastBackdropX = 0, lastBackdropY = 0, lastBackdropW = 0, lastBackdropH = 0;
+    int lastBackdropWs = -1;
+    bool lastBackdropScratch = false;
     ColorRGB cachedC1{}, cachedC2{}, cachedC3{}, cachedInactiveCol{};
     bool cachedUseCol3 = true;
     bool brushColorsValid = false;
@@ -1232,8 +1247,10 @@ public:
     FocusPulseAnim pulse;
     WsHudState hud;
     SplitHudState splitHud;
-    double santaStart = -10.0;
-    static constexpr double SANTA_DURATION = 4.2;
+    double countdownStart = -10.0;
+    static constexpr double COUNTDOWN_DURATION = 5.0;
+    bool lastDrawnCountdownActive = false;
+    int64_t lastCountdownSec = -1;
     std::vector<TrailSample> trail;
     std::vector<WindowBurstAnim> bursts;
     bool lastWasEmpty = true;
@@ -1267,12 +1284,35 @@ public:
         cachedDarkTextBrush.Reset();
         cachedSheenBrush.Reset();
         cachedDropFillBrush.Reset();
+        cachedGoldBrush.Reset();
+        cachedChampBrush.Reset();
+        cachedGlassBodyStops.Reset();
+        cachedGlassBodyBrush.Reset();
+        cachedGlassRimStops.Reset();
+        cachedGlassRimBrush.Reset();
+        cachedGlassTextStops.Reset();
+        cachedGlassTextBrush.Reset();
+        for (int i = 0; i <= NUM_WORKSPACES; ++i) {
+            wsBackdrops[i].brush.Reset();
+            wsBackdrops[i].bmp.Reset();
+            wsBackdrops[i].capX = wsBackdrops[i].capY = 0;
+        }
+        cachedBackdropBrush.Reset();
+        cachedBackdropBmp.Reset();
+        prevBackdropBrush.Reset();
+        prevBackdropBmp.Reset();
+        backdropXfadeStart = -10.0;
+        glassTransStart = -10.0;
+        glassTransDir = 0;
+        glassNewPending = false;
+        backdropValid = false;
         brushColorsValid = false;
     }
 
     void releaseDeviceResources() {
         resetCachedBrushes();
         dwTitleFont.Reset();
+        dwCountdownFont.Reset();
         dwSmallFont.Reset();
         dwPillFont.Reset();
         dwFontDpiScale = -1.0f;
@@ -1321,12 +1361,13 @@ public:
 
     void ensureDWriteFonts() {
         if (!dwriteFactory) return;
-        if (std::abs(dwFontDpiScale - dpiScale) < 0.01f && dwPillFont && dwSmallFont && dwTitleFont) {
+        if (std::abs(dwFontDpiScale - dpiScale) < 0.01f && dwPillFont && dwSmallFont && dwTitleFont && dwCountdownFont) {
             return;
         }
         dwPillFont.Reset();
         dwSmallFont.Reset();
         dwTitleFont.Reset();
+        dwCountdownFont.Reset();
 
         auto makeFmt = [&](float pxSize, DWRITE_FONT_WEIGHT weight, ComPtr<IDWriteTextFormat>& out) {
             if (SUCCEEDED(dwriteFactory->CreateTextFormat(
@@ -1346,6 +1387,13 @@ public:
         makeFmt(12.5f, DWRITE_FONT_WEIGHT_BOLD, dwPillFont);
         makeFmt(11.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, dwSmallFont);
         makeFmt(11.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD, dwTitleFont);
+        if (SUCCEEDED(dwriteFactory->CreateTextFormat(
+                L"Cascadia Mono", nullptr, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL,
+                DWRITE_FONT_STRETCH_NORMAL, 13.5f * dpiScale, L"", &dwCountdownFont))) {
+            dwCountdownFont->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+            dwCountdownFont->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+            dwCountdownFont->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+        }
         dwFontDpiScale = dpiScale;
     }
 
@@ -1690,8 +1738,243 @@ public:
         hud.sweepStart = now;
     }
 
-    void triggerSanta() {
-        santaStart = nowSeconds();
+    static int64_t secondsUntilNewYear2027() {
+        SYSTEMTIME stNow{};
+        GetLocalTime(&stNow);
+        FILETIME ftNow{};
+        SystemTimeToFileTime(&stNow, &ftNow);
+        SYSTEMTIME stTarget{};
+        stTarget.wYear = 2027;
+        stTarget.wMonth = 1;
+        stTarget.wDay = 1;
+        FILETIME ftTarget{};
+        SystemTimeToFileTime(&stTarget, &ftTarget);
+        ULARGE_INTEGER uNow{}, uTarget{};
+        uNow.LowPart = ftNow.dwLowDateTime;
+        uNow.HighPart = ftNow.dwHighDateTime;
+        uTarget.LowPart = ftTarget.dwLowDateTime;
+        uTarget.HighPart = ftTarget.dwHighDateTime;
+        if (uNow.QuadPart >= uTarget.QuadPart) return 0;
+        return static_cast<int64_t>((uTarget.QuadPart - uNow.QuadPart) / 10000000ULL);
+    }
+
+    void triggerCountdown() {
+        double now = nowSeconds();
+        if (!backdropValid || (now - countdownStart) >= COUNTDOWN_DURATION) {
+            needBackdropCapture = true;
+        }
+        countdownStart = now;
+    }
+
+    void cancelCountdown() {
+        countdownStart = -10.0;
+        needBackdropCapture = false;
+        backdropValid = false;
+        pendingBackdropRefreshAt = -1.0;
+        backdropCaptureAfterPresent = false;
+        lastBackdropWs = -1;
+        cachedBackdropBrush.Reset();
+        cachedBackdropBmp.Reset();
+        prevBackdropBrush.Reset();
+        prevBackdropBmp.Reset();
+        backdropXfadeStart = -10.0;
+        glassTransStart = -10.0;
+        glassTransDir = 0;
+        glassNewPending = false;
+    }
+
+    static void boxBlurH(const std::vector<uint32_t>& src, std::vector<uint32_t>& dst, int w, int h, int r) {
+        const float inv = 1.0f / static_cast<float>(r * 2 + 1);
+        for (int y = 0; y < h; ++y) {
+            const int row = y * w;
+            float sb = 0.0f, sg = 0.0f, sr = 0.0f;
+            for (int k = -r; k <= r; ++k) {
+                uint32_t px = src[static_cast<size_t>(row + std::clamp(k, 0, w - 1))];
+                sb += static_cast<float>(px & 0xFFu);
+                sg += static_cast<float>((px >> 8) & 0xFFu);
+                sr += static_cast<float>((px >> 16) & 0xFFu);
+            }
+            for (int x = 0; x < w; ++x) {
+                uint32_t ob = static_cast<uint32_t>(std::clamp(sb * inv, 0.0f, 255.0f));
+                uint32_t og = static_cast<uint32_t>(std::clamp(sg * inv, 0.0f, 255.0f));
+                uint32_t or_ = static_cast<uint32_t>(std::clamp(sr * inv, 0.0f, 255.0f));
+                dst[static_cast<size_t>(row + x)] = 0xFF000000u | (or_ << 16) | (og << 8) | ob;
+                uint32_t pOut = src[static_cast<size_t>(row + std::clamp(x - r, 0, w - 1))];
+                uint32_t pIn  = src[static_cast<size_t>(row + std::clamp(x + r + 1, 0, w - 1))];
+                sb += static_cast<float>(pIn & 0xFFu) - static_cast<float>(pOut & 0xFFu);
+                sg += static_cast<float>((pIn >> 8) & 0xFFu) - static_cast<float>((pOut >> 8) & 0xFFu);
+                sr += static_cast<float>((pIn >> 16) & 0xFFu) - static_cast<float>((pOut >> 16) & 0xFFu);
+            }
+        }
+    }
+
+    static void boxBlurV(const std::vector<uint32_t>& src, std::vector<uint32_t>& dst, int w, int h, int r) {
+        const float inv = 1.0f / static_cast<float>(r * 2 + 1);
+        for (int x = 0; x < w; ++x) {
+            float sb = 0.0f, sg = 0.0f, sr = 0.0f;
+            for (int k = -r; k <= r; ++k) {
+                uint32_t px = src[static_cast<size_t>(std::clamp(k, 0, h - 1) * w + x)];
+                sb += static_cast<float>(px & 0xFFu);
+                sg += static_cast<float>((px >> 8) & 0xFFu);
+                sr += static_cast<float>((px >> 16) & 0xFFu);
+            }
+            for (int y = 0; y < h; ++y) {
+                uint32_t ob = static_cast<uint32_t>(std::clamp(sb * inv, 0.0f, 255.0f));
+                uint32_t og = static_cast<uint32_t>(std::clamp(sg * inv, 0.0f, 255.0f));
+                uint32_t or_ = static_cast<uint32_t>(std::clamp(sr * inv, 0.0f, 255.0f));
+                dst[static_cast<size_t>(y * w + x)] = 0xFF000000u | (or_ << 16) | (og << 8) | ob;
+                uint32_t pOut = src[static_cast<size_t>(std::clamp(y - r, 0, h - 1) * w + x)];
+                uint32_t pIn  = src[static_cast<size_t>(std::clamp(y + r + 1, 0, h - 1) * w + x)];
+                sb += static_cast<float>(pIn & 0xFFu) - static_cast<float>(pOut & 0xFFu);
+                sg += static_cast<float>((pIn >> 8) & 0xFFu) - static_cast<float>((pOut >> 8) & 0xFFu);
+                sr += static_cast<float>((pIn >> 16) & 0xFFu) - static_cast<float>((pOut >> 16) & 0xFFu);
+            }
+        }
+    }
+
+    void captureCountdownBackdrop(int localX, int localY, int w, int h, int targetWs, bool targetScratch, bool allowXfade) {
+        if (!d2dCtx || w <= 4 || h <= 4) return;
+        const int pad = static_cast<int>(std::lround(18.0f * dpiScale));
+        int x0 = std::clamp(localX - pad, 0, std::max(0, width - 1));
+        int y0 = std::clamp(localY - pad, 0, std::max(0, height - 1));
+        int x1 = std::clamp(localX + w + pad, x0 + 1, width);
+        int y1 = std::clamp(localY + h + pad, y0 + 1, height);
+        int cw = x1 - x0;
+        int ch = y1 - y0;
+
+        HDC scrDC = GetDC(nullptr);
+        if (!scrDC) return;
+        HDC memDC = CreateCompatibleDC(scrDC);
+        BITMAPINFO bmi{};
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = cw;
+        bmi.bmiHeader.biHeight = -ch; // top-down
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB;
+
+        void* rawBits = nullptr;
+        HBITMAP dib = CreateDIBSection(memDC, &bmi, DIB_RGB_COLORS, &rawBits, nullptr, 0);
+        bool ok = false;
+        std::vector<uint32_t> bufA, bufB;
+        if (memDC && dib && rawBits) {
+            HGDIOBJ old = SelectObject(memDC, dib);
+            ok = (BitBlt(memDC, 0, 0, cw, ch, scrDC, originX + x0, originY + y0, SRCCOPY) != FALSE);
+            if (ok) {
+                const size_t n = static_cast<size_t>(cw) * static_cast<size_t>(ch);
+                bufA.assign(static_cast<const uint32_t*>(rawBits),
+                            static_cast<const uint32_t*>(rawBits) + n);
+                bufB.resize(n);
+            }
+            SelectObject(memDC, old);
+        }
+        if (dib) DeleteObject(dib);
+        if (memDC) DeleteDC(memDC);
+        ReleaseDC(nullptr, scrDC);
+        if (!ok || bufA.empty()) return;
+
+        // 3-pass separable box blur approximates a silky Gaussian blur (~sigma 7px)
+        const int r = std::clamp(static_cast<int>(std::lround(7.0f * dpiScale)), 3, 12);
+        for (int pass = 0; pass < 3; ++pass) {
+            boxBlurH(bufA, bufB, cw, ch, r);
+            boxBlurV(bufB, bufA, cw, ch, r);
+        }
+
+        // Gentle saturation boost + subtle frosted pearl lift so liquid glass glows cleanly
+        for (uint32_t& px : bufA) {
+            float b = static_cast<float>(px & 0xFFu);
+            float g = static_cast<float>((px >> 8) & 0xFFu);
+            float rr = static_cast<float>((px >> 16) & 0xFFu);
+            float luma = 0.2126f * rr + 0.7152f * g + 0.0722f * b;
+            constexpr float sat = 1.42f;
+            rr = std::clamp(luma + (rr - luma) * sat + 10.0f, 0.0f, 255.0f);
+            g  = std::clamp(luma + (g  - luma) * sat + 10.0f, 0.0f, 255.0f);
+            b  = std::clamp(luma + (b  - luma) * sat + 12.0f, 0.0f, 255.0f);
+            px = 0xFF000000u |
+                 (static_cast<uint32_t>(rr) << 16) |
+                 (static_cast<uint32_t>(g) << 8) |
+                 static_cast<uint32_t>(b);
+        }
+
+        if (allowXfade && backdropValid && cachedBackdropBrush && cachedBackdropBmp) {
+            prevBackdropBmp = cachedBackdropBmp;
+            prevBackdropBrush = cachedBackdropBrush;
+            prevBackdropCapX = backdropCapX;
+            prevBackdropCapY = backdropCapY;
+            backdropXfadeStart = nowSeconds();
+        } else if (allowXfade) {
+            prevBackdropBrush.Reset();
+            prevBackdropBmp.Reset();
+            backdropXfadeStart = -10.0;
+        }
+        cachedBackdropBrush.Reset();
+        cachedBackdropBmp.Reset();
+        D2D1_BITMAP_PROPERTIES props = D2D1::BitmapProperties(
+            D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE));
+        if (SUCCEEDED(d2dCtx->CreateBitmap(
+                D2D1::SizeU(static_cast<UINT32>(cw), static_cast<UINT32>(ch)),
+                bufA.data(), static_cast<UINT32>(cw * 4), props, &cachedBackdropBmp))) {
+            D2D1_BITMAP_BRUSH_PROPERTIES bp = D2D1::BitmapBrushProperties(
+                D2D1_EXTEND_MODE_CLAMP, D2D1_EXTEND_MODE_CLAMP,
+                D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+            d2dCtx->CreateBitmapBrush(cachedBackdropBmp.Get(), bp, &cachedBackdropBrush);
+        }
+        backdropCapX = x0;
+        backdropCapY = y0;
+        backdropValid = (cachedBackdropBrush != nullptr);
+        if (backdropValid && !targetScratch && targetWs >= 1 && targetWs <= NUM_WORKSPACES) {
+            wsBackdrops[targetWs].bmp = cachedBackdropBmp;
+            wsBackdrops[targetWs].brush = cachedBackdropBrush;
+            wsBackdrops[targetWs].capX = x0;
+            wsBackdrops[targetWs].capY = y0;
+        }
+        if (glassNewPending && backdropValid) {
+            glassNewPending = false;
+            backdropXfadeStart = nowSeconds();
+        }
+        needBackdropCapture = false;
+    }
+
+    void ensureGlassBrushes() {
+        if (!d2dCtx) return;
+        if (!cachedGlassBodyBrush) {
+            D2D1_GRADIENT_STOP stops[4] = {
+                { 0.00f, D2D1::ColorF(1.000f, 1.000f, 1.000f, 0.17f) },
+                { 0.34f, D2D1::ColorF(0.950f, 0.945f, 0.940f, 0.06f) },
+                { 0.72f, D2D1::ColorF(0.100f, 0.095f, 0.090f, 0.09f) },
+                { 1.00f, D2D1::ColorF(0.060f, 0.055f, 0.050f, 0.24f) }
+            };
+            if (SUCCEEDED(d2dCtx->CreateGradientStopCollection(stops, 4, &cachedGlassBodyStops))) {
+                d2dCtx->CreateLinearGradientBrush(
+                    D2D1::LinearGradientBrushProperties(D2D1::Point2F(0, 0), D2D1::Point2F(0, 48)),
+                    cachedGlassBodyStops.Get(), &cachedGlassBodyBrush);
+            }
+        }
+        if (!cachedGlassRimBrush) {
+            D2D1_GRADIENT_STOP stops[3] = {
+                { 0.00f, D2D1::ColorF(1.000f, 1.000f, 1.000f, 0.68f) },
+                { 0.48f, D2D1::ColorF(1.000f, 1.000f, 1.000f, 0.22f) },
+                { 1.00f, D2D1::ColorF(0.898f, 0.706f, 0.329f, 0.62f) }
+            };
+            if (SUCCEEDED(d2dCtx->CreateGradientStopCollection(stops, 3, &cachedGlassRimStops))) {
+                d2dCtx->CreateLinearGradientBrush(
+                    D2D1::LinearGradientBrushProperties(D2D1::Point2F(0, 0), D2D1::Point2F(400, 48)),
+                    cachedGlassRimStops.Get(), &cachedGlassRimBrush);
+            }
+        }
+        if (!cachedGlassTextBrush) {
+            D2D1_GRADIENT_STOP stops[4] = {
+                { 0.00f, D2D1::ColorF(0.957f, 0.937f, 0.922f, 1.0f) },
+                { 0.42f, D2D1::ColorF(0.835f, 0.788f, 0.730f, 1.0f) },
+                { 0.74f, D2D1::ColorF(0.898f, 0.706f, 0.329f, 1.0f) },
+                { 1.00f, D2D1::ColorF(1.000f, 0.949f, 0.698f, 1.0f) }
+            };
+            if (SUCCEEDED(d2dCtx->CreateGradientStopCollection(stops, 4, &cachedGlassTextStops))) {
+                d2dCtx->CreateLinearGradientBrush(
+                    D2D1::LinearGradientBrushProperties(D2D1::Point2F(0, 0), D2D1::Point2F(400, 0)),
+                    cachedGlassTextStops.Get(), &cachedGlassTextBrush);
+            }
+        }
     }
 
     ID2D1LinearGradientBrush* getRotatingGradient(
@@ -1718,11 +2001,11 @@ public:
             return;
         }
         float s = dpiScale;
-        float stroke = (cfg.xmasGiftWrap ? std::max(cfg.borderSize, 4.8f) : cfg.borderSize) * s;
+        float stroke = cfg.borderSize * s;
         float glowSz = cfg.glowSize * s;
         float moveBoost = isMovingHighlight ? 1.35f : 1.0f;
         float pad = glowSz * moveBoost * 2.8f + stroke + 6.0f * s;
-        float inStroke = (cfg.xmasGiftWrap ? std::max(cfg.borderInactiveSize, 3.0f) : cfg.borderInactiveSize) * s;
+        float inStroke = cfg.borderInactiveSize * s;
 
         D3D11_MAPPED_SUBRESOURCE mapped{};
         if (FAILED(d3dCtx->Map(borderCB.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) return;
@@ -1784,7 +2067,7 @@ public:
         cb->uInactCol[1] = cfg.colInactive.g;
         cb->uInactCol[2] = cfg.colInactive.b;
         cb->uInactCol[3] = 0.62f;
-        cb->uExtra[0] = cfg.xmasGiftWrap ? 1.0f : 0.0f;
+        cb->uExtra[0] = cfg.newyearGala ? 1.0f : 0.0f;
         cb->uExtra[1] = 0.0f;
         cb->uExtra[2] = 0.0f;
         cb->uExtra[3] = 0.0f;
@@ -1903,27 +2186,87 @@ public:
         bool sweepActive = cfg.wsSweep && hud.sweepDir != 0 && ((now - hud.sweepStart) < 0.34);
         bool pulseActive = cfg.focusPulse && pulse.active && ((now - pulse.startTime) < pulse.duration);
         bool splitActive = cfg.splitHud && ((now - splitHud.startTime) < splitHud.duration);
-        bool santaActive = ((now - santaStart) >= 0.0) && ((now - santaStart) < SANTA_DURATION);
+        bool countdownActive = cfg.newyearGala && in.showCountdown &&
+                               ((now - countdownStart) >= 0.0) && ((now - countdownStart) < COUNTDOWN_DURATION);
+        int64_t remainingSec = countdownActive ? secondsUntilNewYear2027() : -1;
+        if (!countdownActive && (backdropValid || cachedBackdropBmp || pendingBackdropRefreshAt >= 0.0 || lastBackdropWs != -1)) {
+            backdropValid = false;
+            needBackdropCapture = false;
+            pendingBackdropRefreshAt = -1.0;
+            backdropCaptureAfterPresent = false;
+            lastBackdropWs = -1;
+            cachedBackdropBrush.Reset();
+            cachedBackdropBmp.Reset();
+            prevBackdropBrush.Reset();
+            prevBackdropBmp.Reset();
+            backdropXfadeStart = -10.0;
+            glassTransStart = -10.0;
+            glassTransDir = 0;
+            glassNewPending = false;
+        }
+        if (countdownActive) {
+            if (lastBackdropWs != -1 &&
+                (in.activeWs != lastBackdropWs || in.scratchpadVisible != lastBackdropScratch)) {
+                int newDir = (in.activeWs > lastBackdropWs) ? 1 : ((in.activeWs < lastBackdropWs) ? -1 : 0);
+                // Immediately begin the exact same workspace slide/fade inside the liquid-glass capsule at t=0
+                if (cachedBackdropBrush && cachedBackdropBmp) {
+                    prevBackdropBmp = cachedBackdropBmp;
+                    prevBackdropBrush = cachedBackdropBrush;
+                    prevBackdropCapX = backdropCapX;
+                    prevBackdropCapY = backdropCapY;
+                }
+                glassTransDir = newDir;
+                glassTransStart = now;
+                backdropXfadeStart = -10.0;
+
+                bool hasCached = (!in.scratchpadVisible && in.activeWs >= 1 && in.activeWs <= NUM_WORKSPACES &&
+                                  wsBackdrops[in.activeWs].brush != nullptr);
+                if (hasCached) {
+                    cachedBackdropBmp = wsBackdrops[in.activeWs].bmp;
+                    cachedBackdropBrush = wsBackdrops[in.activeWs].brush;
+                    backdropCapX = wsBackdrops[in.activeWs].capX;
+                    backdropCapY = wsBackdrops[in.activeWs].capY;
+                    backdropValid = true;
+                    glassNewPending = false;
+                } else {
+                    cachedBackdropBrush.Reset();
+                    cachedBackdropBmp.Reset();
+                    backdropValid = false;
+                    glassNewPending = true;
+                }
+
+                // Refresh captured strip once windows finish settling so content stays up to date
+                double settleDelay = (cfg.wsAnim != "none" && cfg.wsAnimMs > 0)
+                                         ? (cfg.wsAnimMs / 1000.0 + 0.05)
+                                         : 0.05;
+                pendingBackdropRefreshAt = now + settleDelay;
+            }
+            lastBackdropWs = in.activeWs;
+            lastBackdropScratch = in.scratchpadVisible;
+            if (pendingBackdropRefreshAt >= 0.0 && now >= pendingBackdropRefreshAt) {
+                pendingBackdropRefreshAt = -1.0;
+                backdropCaptureAfterPresent = true;
+            }
+        }
         bool hasTrail = cfg.borderTrail && !trail.empty();
         bool hasBursts = cfg.windowBurst && !bursts.empty();
         bool hasDrop = cfg.dropPreview && in.dropPreview.has_value();
         size_t inactTotal = in.inactiveRects ? in.inactiveRects->size() : 0;
-        bool hasInactive = (cfg.inactiveBorders && cfg.borderInactiveSize > 0.1f && inactTotal > 0) ||
-                           (cfg.xmasGiftWrap && inactTotal > 0);
+        bool hasInactive = cfg.inactiveBorders && cfg.borderInactiveSize > 0.1f && inactTotal > 0;
         float dimAlpha = in.scratchpadVisible ? cfg.dimScratchpad
                                               : (in.targetBorder.has_value() ? cfg.dimInactive : 0.0f);
         bool hasDim = dimAlpha > 0.005f && cachedDimBrush != nullptr;
         if (!pulseActive) pulse.active = false;
 
         bool hasAnything = in.targetBorder.has_value() || hudActive || sweepActive || pulseActive ||
-                           splitActive || santaActive || hasTrail || hasBursts || hasDrop || hasInactive || hasDim;
+                           splitActive || countdownActive || hasTrail || hasBursts || hasDrop || hasInactive || hasDim;
         if (!hasAnything && lastWasEmpty) {
             return false;
         }
 
-        bool ambientAnim = (in.targetBorder.has_value() &&
-                           (std::abs(cfg.gradientSpeed) > 0.0001f || cfg.borderShimmer || cfg.glowBreathe)) ||
-                           (cfg.xmasGiftWrap && (in.targetBorder.has_value() || inactTotal > 0));
+        bool ambientAnim = in.targetBorder.has_value() &&
+                           (std::abs(cfg.gradientSpeed) > 0.0001f || cfg.borderShimmer ||
+                            cfg.glowBreathe || cfg.newyearGala);
 
         if (in.targetBorder.has_value()) {
             D2D1_RECT_F dst = toLocal(*in.targetBorder);
@@ -1962,12 +2305,13 @@ public:
                 }
             }
 
-            if (!hudActive && !sweepActive && !pulseActive && !splitActive && !santaActive && !hasTrail &&
+            if (!hudActive && !sweepActive && !pulseActive && !splitActive && !countdownActive && !hasTrail &&
                 !hasBursts && !hasDrop && !gliding && !ambientAnim && !lastWasEmpty &&
                 lastDrawnHadBorder && lastCfgVersion == cfgVersion &&
                 lastDrawnAccent == in.accentKind &&
                 lastDrawnMoveHighlight == in.isMovingHighlight &&
                 lastDrawnScratchpad == in.scratchpadVisible &&
+                lastDrawnCountdownActive == countdownActive &&
                 lastDrawnInactiveCount == inactTotal &&
                 rectClose(lastDrawnRect, curRect)) {
                 return false;
@@ -2105,96 +2449,12 @@ public:
                              in.inactiveRects, shaderInactCount, overwriteTarget);
         }
 
-    // ---- Pass 3 (foreground): pulse ripple + split HUD + workspace sweep + gift bows + frosted pill HUD ----
-        // Crisp Direct2D satin holiday bow perched on top center of a window frame
-        auto drawGiftBow = [&](const D2D1_RECT_F& r, float sc, bool isActive) {
-            if (!d2dCtx || !d2dFactory) return;
-            float bw = (isActive ? 1.0f : 0.84f) * sc;
-            float cx = (r.left + r.right) * 0.5f;
-            float cy = std::max(r.top + 1.0f * sc, 11.5f * bw);
-
-            ComPtr<ID2D1SolidColorBrush> brShadow, brCrimson, brDark, brGold, brIvory;
-            d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.04f, 0.02f, 0.03f, 0.45f), &brShadow);
-            d2dCtx->CreateSolidColorBrush(isActive ? D2D1::ColorF(0.910f, 0.282f, 0.333f, 1.0f)
-                                                   : D2D1::ColorF(0.760f, 0.230f, 0.280f, 0.96f), &brCrimson);
-            d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.56f, 0.11f, 0.16f, 0.85f), &brDark);
-            d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.898f, 0.706f, 0.329f, isActive ? 1.0f : 0.92f), &brGold);
-            d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.98f, 0.95f, 0.91f, 0.78f), &brIvory);
-            if (!brShadow || !brCrimson || !brDark || !brGold || !brIvory) return;
-
-            float ribHalfW = std::min((r.right - r.left) * 0.38f, 44.0f * bw);
-            D2D1_RECT_F topRib = D2D1::RectF(cx - ribHalfW, cy - 2.2f * bw, cx + ribHalfW, cy + 2.2f * bw);
-            d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(topRib, 2.0f * bw, 2.0f * bw), brCrimson.Get());
-            d2dCtx->DrawLine(D2D1::Point2F(topRib.left + 2 * bw, topRib.top + 0.5f * bw),
-                             D2D1::Point2F(topRib.right - 2 * bw, topRib.top + 0.5f * bw),
-                             brGold.Get(), 0.9f * bw);
-
-            d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx, cy + 4.0f * bw), 20.0f * bw, 6.5f * bw), brShadow.Get());
-
-            auto drawTail = [&](float side) {
-                ComPtr<ID2D1PathGeometry> geo;
-                ComPtr<ID2D1GeometrySink> sink;
-                if (FAILED(d2dFactory->CreatePathGeometry(&geo)) || FAILED(geo->Open(&sink))) return;
-                sink->BeginFigure(D2D1::Point2F(cx + side * 2.0f * bw, cy + 1.5f * bw), D2D1_FIGURE_BEGIN_FILLED);
-                sink->AddLine(D2D1::Point2F(cx + side * 15.5f * bw, cy + 17.5f * bw));
-                sink->AddLine(D2D1::Point2F(cx + side * 10.2f * bw, cy + 15.2f * bw));
-                sink->AddLine(D2D1::Point2F(cx + side * 7.8f * bw, cy + 20.5f * bw));
-                sink->AddLine(D2D1::Point2F(cx + side * 1.2f * bw, cy + 4.0f * bw));
-                sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-                sink->Close();
-                d2dCtx->FillGeometry(geo.Get(), brCrimson.Get());
-                d2dCtx->DrawGeometry(geo.Get(), brGold.Get(), 1.0f * bw);
-            };
-            drawTail(-1.0f);
-            drawTail(1.0f);
-
-            auto drawLoop = [&](float side) {
-                ComPtr<ID2D1PathGeometry> geo;
-                ComPtr<ID2D1GeometrySink> sink;
-                if (FAILED(d2dFactory->CreatePathGeometry(&geo)) || FAILED(geo->Open(&sink))) return;
-                sink->BeginFigure(D2D1::Point2F(cx + side * 2.0f * bw, cy - 1.0f * bw), D2D1_FIGURE_BEGIN_FILLED);
-                sink->AddBezier(D2D1::BezierSegment(
-                    D2D1::Point2F(cx + side * 12.0f * bw, cy - 15.5f * bw),
-                    D2D1::Point2F(cx + side * 27.0f * bw, cy - 13.0f * bw),
-                    D2D1::Point2F(cx + side * 23.0f * bw, cy + 0.5f * bw)));
-                sink->AddBezier(D2D1::BezierSegment(
-                    D2D1::Point2F(cx + side * 20.0f * bw, cy + 10.5f * bw),
-                    D2D1::Point2F(cx + side * 9.0f * bw, cy + 6.5f * bw),
-                    D2D1::Point2F(cx + side * 2.0f * bw, cy + 2.5f * bw)));
-                sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-                sink->Close();
-                d2dCtx->FillGeometry(geo.Get(), brCrimson.Get());
-                d2dCtx->DrawGeometry(geo.Get(), brGold.Get(), 1.25f * bw);
-                d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx + side * 11.5f * bw, cy - 1.5f * bw), 5.5f * bw, 2.3f * bw), brDark.Get());
-                d2dCtx->DrawLine(D2D1::Point2F(cx + side * 7.5f * bw, cy - 6.8f * bw),
-                                 D2D1::Point2F(cx + side * 16.5f * bw, cy - 5.2f * bw),
-                                 brIvory.Get(), 1.1f * bw);
-            };
-            drawLoop(-1.0f);
-            drawLoop(1.0f);
-
-            D2D1_RECT_F knot = D2D1::RectF(cx - 5.4f * bw, cy - 4.8f * bw, cx + 5.4f * bw, cy + 5.4f * bw);
-            d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(knot, 3.8f * bw, 3.8f * bw), brGold.Get());
-            d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(knot, 3.8f * bw, 3.8f * bw), brDark.Get(), 0.9f * bw);
-            d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(cx - 1.4f * bw, cy - 1.8f * bw), 1.7f * bw, 1.0f * bw), brIvory.Get());
-        };
-        bool hasBows = cfg.xmasGiftWrap && (in.targetBorder.has_value() || inactTotal > 0);
-        bool needPass3 = pulseActive || splitActive || sweepActive || hudActive || santaActive || hasBows;
+        // ---- Pass 3 (foreground): pulse ripple + split HUD + workspace sweep + frosted pill HUD + 5s liquid-glass countdown ----
+        bool needPass3 = pulseActive || splitActive || sweepActive || hudActive || countdownActive;
         if (needPass3) {
+            float galaPillY = static_cast<float>(cfg.barTop > 0 ? cfg.barTop + static_cast<int>(10.0f * s)
+                                                                : static_cast<int>(20.0f * s));
             d2dCtx->BeginDraw();
-
-            // 3.0 Holiday gift bows perched on top of EVERY visible window (inactive + active)
-            if (hasBows) {
-                if (in.inactiveRects) {
-                    for (size_t k = 0; k < inactTotal; ++k) {
-                        D2D1_RECT_F ir = toLocal((*in.inactiveRects)[k]);
-                        drawGiftBow(ir, s, false);
-                    }
-                }
-                if (in.targetBorder.has_value()) {
-                    drawGiftBow(curRect, s, true);
-                }
-            }
 
             // 3a. Focus Pulse Ripple
             if (pulseActive) {
@@ -2383,219 +2643,207 @@ public:
                                             cachedOccDotBrush.Get());
                     }
                 }
+
+                // Compact gold "2027" badge beside the workspace pill in New Year theme
+                if (cfg.newyearGala && dwSmallFont && cachedHudBgBrush) {
+                    ComPtr<ID2D1SolidColorBrush> brBadgeGold;
+                    d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.898f, 0.706f, 0.329f, 0.95f * alpha), &brBadgeGold);
+                    if (brBadgeGold) {
+                        D2D1_RECT_F br = D2D1::RectF(hr.right + 10.0f * s, cy - 13.0f * s,
+                                                     hr.right + 60.0f * s, cy + 13.0f * s);
+                        cachedHudBgBrush->SetOpacity(0.86f * alpha);
+                        d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(br, 13.0f * s, 13.0f * s), cachedHudBgBrush.Get());
+                        d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(br, 13.0f * s, 13.0f * s), brBadgeGold.Get(), 1.2f * s);
+                        d2dCtx->DrawTextW(L"2027", 4, dwSmallFont.Get(), br, brBadgeGold.Get());
+                    }
+                }
             }
 
-            // 3e. Festive Santa & Reindeer Fly-By (triggered via Alt+X or `suprctl santa`)
-            if (santaActive && d2dFactory) {
-                double st = std::clamp((now - santaStart) / SANTA_DURATION, 0.0, 1.0);
-                float bx = -320.0f * s + (static_cast<float>(width) + 500.0f * s) * static_cast<float>(st);
-                float by = static_cast<float>(height) * 0.18f +
-                           static_cast<float>(std::sin(st * PI_D * 3.0)) * 28.0f * s;
-                float pitchDeg = static_cast<float>(std::cos(st * PI_D * 3.0)) * 7.5f;
-
-                ComPtr<ID2D1SolidColorBrush> brCrimson, brDarkRed, brGold, brIvory, brDeer, brDark, brSkin, brPine, brGlow, brHud;
-                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.910f, 0.282f, 0.333f, 1.0f), &brCrimson);
-                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.56f, 0.11f, 0.16f, 1.0f), &brDarkRed);
-                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.898f, 0.706f, 0.329f, 1.0f), &brGold);
-                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.97f, 0.945f, 0.905f, 1.0f), &brIvory);
-                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.55f, 0.33f, 0.18f, 1.0f), &brDeer);
-                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.16f, 0.10f, 0.07f, 1.0f), &brDark);
-                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.97f, 0.77f, 0.66f, 1.0f), &brSkin);
-                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.18f, 0.62f, 0.42f, 1.0f), &brPine);
-                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(1.0f, 0.22f, 0.30f, 0.42f), &brGlow);
-                d2dCtx->CreateSolidColorBrush(D2D1::ColorF(0.08f, 0.07f, 0.07f, 0.80f), &brHud);
-
-                if (brCrimson && brDarkRed && brGold && brIvory && brDeer && brDark && brSkin && brPine && brGlow && brHud) {
-                    // Sparkling stardust trail along the actual curved path behind the sleigh
-                    for (int k = 1; k <= 18; ++k) {
-                        double pt = st - static_cast<double>(k) * 0.011;
-                        if (pt < 0.0) continue;
-                        float tx = -320.0f * s + (static_cast<float>(width) + 500.0f * s) * static_cast<float>(pt) - 52.0f * s;
-                        float ty = static_cast<float>(height) * 0.18f +
-                                   static_cast<float>(std::sin(pt * PI_D * 3.0)) * 28.0f * s +
-                                   static_cast<float>(std::sin(k * 2.7 + now * 6.5)) * (8.0f + k * 0.9f) * s;
-                        float twinkle = static_cast<float>(0.45 + 0.55 * std::sin(now * 14.0 + k * 1.9));
-                        float alpha = (1.0f - static_cast<float>(k) / 19.0f) * twinkle;
-                        float sr = (2.2f + (k % 3) * 1.1f) * s;
-                        auto* sb = (k % 2 == 0) ? brGold.Get() : brIvory.Get();
-                        sb->SetOpacity(alpha);
-                        d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(tx, ty), sr, sr), sb);
-                        if (k % 3 == 0) {
-                            d2dCtx->DrawLine(D2D1::Point2F(tx - sr * 1.9f, ty), D2D1::Point2F(tx + sr * 1.9f, ty), sb, 1.0f * s);
-                            d2dCtx->DrawLine(D2D1::Point2F(tx, ty - sr * 1.9f), D2D1::Point2F(tx, ty + sr * 1.9f), sb, 1.0f * s);
-                        }
-                    }
-                    brGold->SetOpacity(1.0f);
-                    brIvory->SetOpacity(1.0f);
-
-                    d2dCtx->SetTransform(D2D1::Matrix3x2F::Rotation(pitchDeg, D2D1::Point2F(bx, by)));
-
-                    // Harness reins connecting sleigh front to all three reindeer collars
-                    auto drawRein = [&](float x0, float y0, float x1, float y1) {
-                        ComPtr<ID2D1PathGeometry> geo;
-                        ComPtr<ID2D1GeometrySink> sink;
-                        if (FAILED(d2dFactory->CreatePathGeometry(&geo)) || FAILED(geo->Open(&sink))) return;
-                        sink->BeginFigure(D2D1::Point2F(bx + x0 * s, by + y0 * s), D2D1_FIGURE_BEGIN_HOLLOW);
-                        sink->AddQuadraticBezier(D2D1::QuadraticBezierSegment(
-                            D2D1::Point2F(bx + (x0 + x1) * 0.5f * s, by + (std::max(y0, y1) + 9.0f) * s),
-                            D2D1::Point2F(bx + x1 * s, by + y1 * s)));
-                        sink->EndFigure(D2D1_FIGURE_END_OPEN);
-                        sink->Close();
-                        d2dCtx->DrawGeometry(geo.Get(), brGold.Get(), 1.3f * s);
-                    };
-
-                    float lastCollX = 14.0f, lastCollY = -6.0f;
-                    for (int r = 0; r < 3; ++r) {
-                        float rx = 64.0f + static_cast<float>(r) * 48.0f;
-                        double gp = now * 16.0 + static_cast<double>(r) * 1.15;
-                        float bob = static_cast<float>(std::sin(gp)) * 4.5f;
-                        float leg = static_cast<float>(std::sin(gp)) * 8.5f;
-                        float ry = -4.0f + bob - static_cast<float>(r) * 2.0f;
-
-                        drawRein(lastCollX, lastCollY, rx + 7.0f, ry - 5.0f);
-                        lastCollX = rx + 7.0f;
-                        lastCollY = ry - 5.0f;
-
-                        // Galloping legs
-                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx - 9.0f) * s, by + (ry + 4.0f) * s),
-                                         D2D1::Point2F(bx + (rx - 14.0f - leg) * s, by + (ry + 16.0f) * s),
-                                         brDeer.Get(), 2.4f * s);
-                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx - 6.0f) * s, by + (ry + 4.0f) * s),
-                                         D2D1::Point2F(bx + (rx - 10.0f - leg * 0.6f) * s, by + (ry + 15.0f) * s),
-                                         brDark.Get(), 2.0f * s);
-                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 7.0f) * s, by + (ry + 4.0f) * s),
-                                         D2D1::Point2F(bx + (rx + 12.0f + leg) * s, by + (ry + 15.0f) * s),
-                                         brDeer.Get(), 2.4f * s);
-                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 4.0f) * s, by + (ry + 4.0f) * s),
-                                         D2D1::Point2F(bx + (rx + 9.0f + leg * 0.6f) * s, by + (ry + 14.0f) * s),
-                                         brDark.Get(), 2.0f * s);
-
-                        // Tail, body, neck, head, crimson collar, antlers
-                        d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx - 13.0f) * s, by + (ry - 3.0f) * s), 3.2f * s, 2.0f * s), brIvory.Get());
-                        d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + rx * s, by + ry * s), 13.5f * s, 7.0f * s), brDeer.Get());
-                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 7.0f) * s, by + (ry - 2.0f) * s),
-                                         D2D1::Point2F(bx + (rx + 13.0f) * s, by + (ry - 12.0f) * s),
-                                         brDeer.Get(), 6.0f * s);
-                        d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx + 15.5f) * s, by + (ry - 13.5f) * s), 7.0f * s, 4.4f * s), brDeer.Get());
-                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 5.5f) * s, by + (ry - 3.0f) * s),
-                                         D2D1::Point2F(bx + (rx + 11.5f) * s, by + (ry - 7.5f) * s),
-                                         brCrimson.Get(), 2.8f * s);
-                        d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx + 16.5f) * s, by + (ry - 14.5f) * s), 1.1f * s, 1.1f * s), brDark.Get());
-
-                        // Branching antlers
-                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 12.5f) * s, by + (ry - 16.5f) * s),
-                                         D2D1::Point2F(bx + (rx + 6.5f) * s, by + (ry - 26.5f) * s),
-                                         brGold.Get(), 1.6f * s);
-                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 9.5f) * s, by + (ry - 21.5f) * s),
-                                         D2D1::Point2F(bx + (rx + 14.5f) * s, by + (ry - 25.0f) * s),
-                                         brGold.Get(), 1.3f * s);
-                        d2dCtx->DrawLine(D2D1::Point2F(bx + (rx + 8.0f) * s, by + (ry - 24.0f) * s),
-                                         D2D1::Point2F(bx + (rx + 4.0f) * s, by + (ry - 22.5f) * s),
-                                         brGold.Get(), 1.2f * s);
-
-                        // Rudolph's glowing pulsing nose on lead reindeer
-                        if (r == 2) {
-                            float pulseN = static_cast<float>(0.65 + 0.35 * std::sin(now * 14.0));
-                            brGlow->SetOpacity(0.55f * pulseN);
-                            d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx + 22.5f) * s, by + (ry - 13.0f) * s), 8.5f * s, 8.5f * s), brGlow.Get());
-                            d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx + 22.5f) * s, by + (ry - 13.0f) * s), 2.8f * s, 2.8f * s), brCrimson.Get());
-                        } else {
-                            d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx + (rx + 22.0f) * s, by + (ry - 13.0f) * s), 1.8f * s, 1.8f * s), brDark.Get());
-                        }
+            // 3e. 5-Second New Year 2027 Liquid-Glass Countdown Pill (Alt+X, `suprctl countdown`, theme switch, startup)
+            if (countdownActive) {
+                ensureDWriteFonts();
+                ensureGlassBrushes();
+                IDWriteTextFormat* fmt = dwCountdownFont ? dwCountdownFont.Get() : dwSmallFont.Get();
+                if (fmt && dwriteFactory && cachedGlassBodyBrush && cachedGlassRimBrush && cachedGlassTextBrush) {
+                    double elapsed = now - countdownStart;
+                    float alpha = 1.0f;
+                    float slideY = 0.0f;
+                    if (elapsed < 0.24) {
+                        double u = std::clamp(elapsed / 0.24, 0.0, 1.0);
+                        float ease = static_cast<float>(1.0 - std::pow(1.0 - u, 3.0));
+                        alpha = ease;
+                        slideY = (1.0f - ease) * -10.0f * s;
+                    } else if (elapsed > (COUNTDOWN_DURATION - 0.45)) {
+                        double u = std::clamp((COUNTDOWN_DURATION - elapsed) / 0.45, 0.0, 1.0);
+                        alpha = static_cast<float>(u * u);
+                        slideY = (1.0f - alpha) * -6.0f * s;
                     }
 
-                    // Golden sleigh runners + support struts
-                    {
-                        ComPtr<ID2D1PathGeometry> geo;
-                        ComPtr<ID2D1GeometrySink> sink;
-                        if (SUCCEEDED(d2dFactory->CreatePathGeometry(&geo)) && SUCCEEDED(geo->Open(&sink))) {
-                            sink->BeginFigure(D2D1::Point2F(bx - 64.0f * s, by + 16.0f * s), D2D1_FIGURE_BEGIN_HOLLOW);
-                            sink->AddLine(D2D1::Point2F(bx + 12.0f * s, by + 16.0f * s));
-                            sink->AddBezier(D2D1::BezierSegment(
-                                D2D1::Point2F(bx + 28.0f * s, by + 16.0f * s),
-                                D2D1::Point2F(bx + 32.0f * s, by + 2.0f * s),
-                                D2D1::Point2F(bx + 21.0f * s, by + 2.0f * s)));
-                            sink->EndFigure(D2D1_FIGURE_END_OPEN);
-                            sink->Close();
-                            d2dCtx->DrawGeometry(geo.Get(), brGold.Get(), 3.0f * s);
+                    wchar_t cbuf[128]{};
+                    if (remainingSec > 0) {
+                        int64_t days = remainingSec / 86400;
+                        int64_t hrs = (remainingSec % 86400) / 3600;
+                        int64_t mins = (remainingSec % 3600) / 60;
+                        int64_t secs = remainingSec % 60;
+                        swprintf_s(cbuf,
+                                   L"%02lld %ls, %02lld %ls, %02lld %ls and %02lld %ls left till new year.",
+                                   static_cast<long long>(days), days == 1 ? L"Day" : L"Days",
+                                   static_cast<long long>(hrs), hrs == 1 ? L"Hour" : L"Hours",
+                                   static_cast<long long>(mins), mins == 1 ? L"Minute" : L"Minutes",
+                                   static_cast<long long>(secs), secs == 1 ? L"Second" : L"Seconds");
+                    } else {
+                        swprintf_s(cbuf, L"2027");
+                    }
+                    UINT32 clen = static_cast<UINT32>(std::wcslen(cbuf));
+
+                    ComPtr<IDWriteTextLayout> layout;
+                    float pillW = 540.0f * s;
+                    if (SUCCEEDED(dwriteFactory->CreateTextLayout(
+                            cbuf, clen, fmt, static_cast<float>(width) - 48.0f * s, 48.0f * s, &layout))) {
+                        DWRITE_TEXT_METRICS tm{};
+                        if (SUCCEEDED(layout->GetMetrics(&tm))) {
+                            pillW = std::clamp(tm.widthIncludingTrailingWhitespace + 64.0f * s,
+                                               116.0f * s, static_cast<float>(width) - 32.0f * s);
                         }
                     }
-                    d2dCtx->DrawLine(D2D1::Point2F(bx - 42.0f * s, by + 6.0f * s), D2D1::Point2F(bx - 42.0f * s, by + 16.0f * s), brGold.Get(), 2.2f * s);
-                    d2dCtx->DrawLine(D2D1::Point2F(bx - 6.0f * s, by + 6.0f * s), D2D1::Point2F(bx - 6.0f * s, by + 16.0f * s), brGold.Get(), 2.2f * s);
+                    float pillH = 48.0f * s;
+                    float pillRad = pillH * 0.5f;
+                    float px = (static_cast<float>(width) - pillW) * 0.5f;
+                    float py = galaPillY + slideY;
+                    D2D1_RECT_F pill = D2D1::RectF(px, py, px + pillW, py + pillH);
 
-                    // Gift sack & wrapped presents behind Santa
-                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 46.0f * s, by - 12.0f * s), 16.0f * s, 14.0f * s), brDarkRed.Get());
-                    d2dCtx->FillRectangle(D2D1::RectF(bx - 52.0f * s, by - 27.0f * s, bx - 40.0f * s, by - 17.0f * s), brPine.Get());
-                    d2dCtx->DrawLine(D2D1::Point2F(bx - 46.0f * s, by - 27.0f * s), D2D1::Point2F(bx - 46.0f * s, by - 17.0f * s), brGold.Get(), 1.8f * s);
-                    d2dCtx->FillRectangle(D2D1::RectF(bx - 42.0f * s, by - 24.0f * s, bx - 32.0f * s, by - 16.0f * s), brGold.Get());
-                    d2dCtx->DrawLine(D2D1::Point2F(bx - 37.0f * s, by - 24.0f * s), D2D1::Point2F(bx - 37.0f * s, by - 16.0f * s), brCrimson.Get(), 1.6f * s);
+                    lastBackdropX = static_cast<int>(std::lround(px));
+                    lastBackdropY = static_cast<int>(std::lround(galaPillY));
+                    lastBackdropW = static_cast<int>(std::lround(pillW));
+                    lastBackdropH = static_cast<int>(std::lround(pillH));
 
-                    // Santa torso, belt, waving arm, head, flowing beard & hat with bouncing pom-pom
-                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 21.0f * s, by - 10.0f * s), 11.5f * s, 12.5f * s), brCrimson.Get());
-                    d2dCtx->DrawLine(D2D1::Point2F(bx - 30.0f * s, by - 8.0f * s), D2D1::Point2F(bx - 12.0f * s, by - 8.0f * s), brDark.Get(), 3.0f * s);
-                    d2dCtx->FillRectangle(D2D1::RectF(bx - 20.0f * s, by - 10.0f * s, bx - 15.0f * s, by - 6.0f * s), brGold.Get());
-                    float wave = static_cast<float>(std::sin(now * 10.0)) * 5.0f;
-                    d2dCtx->DrawLine(D2D1::Point2F(bx - 18.0f * s, by - 15.0f * s),
-                                     D2D1::Point2F(bx - 7.0f * s, by - (24.0f + wave) * s), brCrimson.Get(), 5.0f * s);
-                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 6.5f * s, by - (24.5f + wave) * s), 3.0f * s, 3.0f * s), brIvory.Get());
-                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 19.0f * s, by - 25.0f * s), 7.5f * s, 7.5f * s), brSkin.Get());
-                    float beardBob = static_cast<float>(std::sin(now * 9.0)) * 1.4f;
-                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 15.0f * s, by - (20.5f - beardBob) * s), 7.2f * s, 5.5f * s), brIvory.Get());
-                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - 15.5f * s, by - 26.5f * s), 1.1f * s, 1.1f * s), brDark.Get());
-                    // Floppy Santa hat
-                    {
-                        ComPtr<ID2D1PathGeometry> geo;
-                        ComPtr<ID2D1GeometrySink> sink;
-                        if (SUCCEEDED(d2dFactory->CreatePathGeometry(&geo)) && SUCCEEDED(geo->Open(&sink))) {
-                            sink->BeginFigure(D2D1::Point2F(bx - 26.5f * s, by - 29.0f * s), D2D1_FIGURE_BEGIN_FILLED);
-                            sink->AddLine(D2D1::Point2F(bx - 12.0f * s, by - 29.0f * s));
-                            sink->AddLine(D2D1::Point2F(bx - (32.0f + beardBob) * s, by - (38.0f + beardBob) * s));
-                            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-                            sink->Close();
-                            d2dCtx->FillGeometry(geo.Get(), brCrimson.Get());
+                    if (!backdropCaptureAfterPresent) {
+                        if (needBackdropCapture) {
+                            captureCountdownBackdrop(lastBackdropX, lastBackdropY, lastBackdropW, lastBackdropH,
+                                                     in.activeWs, in.scratchpadVisible, false);
                         }
-                    }
-                    d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(bx - 27.5f * s, by - 31.0f * s, bx - 11.0f * s, by - 27.0f * s), 2.0f * s, 2.0f * s), brIvory.Get());
-                    d2dCtx->FillEllipse(D2D1::Ellipse(D2D1::Point2F(bx - (33.5f + beardBob) * s, by - (38.0f + beardBob) * s), 3.0f * s, 3.0f * s), brIvory.Get());
 
-                    // Ornate crimson & gold sleigh body
-                    {
-                        ComPtr<ID2D1PathGeometry> geo;
-                        ComPtr<ID2D1GeometrySink> sink;
-                        if (SUCCEEDED(d2dFactory->CreatePathGeometry(&geo)) && SUCCEEDED(geo->Open(&sink))) {
-                            sink->BeginFigure(D2D1::Point2F(bx - 58.0f * s, by - 12.0f * s), D2D1_FIGURE_BEGIN_FILLED);
-                            sink->AddBezier(D2D1::BezierSegment(
-                                D2D1::Point2F(bx - 64.0f * s, by + 6.0f * s),
-                                D2D1::Point2F(bx - 42.0f * s, by + 10.0f * s),
-                                D2D1::Point2F(bx - 12.0f * s, by + 10.0f * s)));
-                            sink->AddLine(D2D1::Point2F(bx + 12.0f * s, by + 6.0f * s));
-                            sink->AddBezier(D2D1::BezierSegment(
-                                D2D1::Point2F(bx + 18.0f * s, by - 8.0f * s),
-                                D2D1::Point2F(bx + 6.0f * s, by - 10.0f * s),
-                                D2D1::Point2F(bx + 2.0f * s, by - 3.0f * s)));
-                            sink->AddLine(D2D1::Point2F(bx - 44.0f * s, by - 3.0f * s));
-                            sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-                            sink->Close();
-                            d2dCtx->FillGeometry(geo.Get(), brCrimson.Get());
-                            d2dCtx->DrawGeometry(geo.Get(), brGold.Get(), 2.0f * s);
+                        // Soft floating shadow beneath the capsule
+                        if (cachedDarkTextBrush) {
+                            D2D1_RECT_F shRect = D2D1::RectF(pill.left + 2.0f * s, pill.top + 4.0f * s,
+                                                             pill.right - 2.0f * s, pill.bottom + 6.0f * s);
+                            cachedDarkTextBrush->SetOpacity(0.32f * alpha);
+                            d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(shRect, pillRad, pillRad), cachedDarkTextBrush.Get());
                         }
-                    }
 
-                    d2dCtx->SetTransform(D2D1::Matrix3x2F::Identity());
+                        // Real Gaussian-blurred desktop backdrop synced 1:1 with workspace slide/fade curve
+                        double wsDur = (cfg.wsAnim != "none" && cfg.wsAnimMs > 0)
+                                           ? (cfg.wsAnimMs / 1000.0)
+                                           : 0.001;
+                        double transAge = now - glassTransStart;
+                        bool sliding = (prevBackdropBrush != nullptr) && (transAge >= 0.0) && (transAge < wsDur);
+                        double xfadeAge = now - backdropXfadeStart;
+                        bool xfading = !sliding && (cachedBackdropBrush != nullptr) &&
+                                       (xfadeAge >= 0.0) && (xfadeAge < BACKDROP_XFADE_DUR);
 
-                    // Floating "Ho! Ho! Ho!" capsule trailing above the sleigh
-                    ensureDWriteFonts();
-                    if (dwSmallFont) {
-                        float msgA = 1.0f;
-                        if (st < 0.14) msgA = static_cast<float>(st / 0.14);
-                        else if (st > 0.86) msgA = static_cast<float>((1.0 - st) / 0.14);
-                        D2D1_RECT_F pill = D2D1::RectF(bx - 144.0f * s, by - 56.0f * s, bx - 52.0f * s, by - 30.0f * s);
-                        brHud->SetOpacity(0.84f * msgA);
-                        brGold->SetOpacity(0.95f * msgA);
-                        d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(pill, 13.0f * s, 13.0f * s), brHud.Get());
-                        d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(pill, 13.0f * s, 13.0f * s), brGold.Get(), 1.2f * s);
-                        d2dCtx->DrawTextW(L"Ho! Ho! Ho!", 11, dwSmallFont.Get(), pill, brGold.Get());
-                        brGold->SetOpacity(1.0f);
+                        if (sliding && d2dFactory) {
+                            double t = std::clamp(transAge / wsDur, 0.0, 1.0);
+                            float e = (cfg.wsAnim == "none") ? 1.0f : static_cast<float>(cfg.wsBezier.eval(t));
+                            bool doSlideX = (cfg.wsAnim == "slide" || cfg.wsAnim == "slidefade");
+                            bool doSlideY = (cfg.wsAnim == "slidevert");
+                            bool doFade   = (cfg.wsAnim == "fade" || cfg.wsAnim == "slidefade");
+                            float dir = static_cast<float>(glassTransDir != 0 ? glassTransDir : 1);
+
+                            ComPtr<ID2D1RoundedRectangleGeometry> clipGeo;
+                            if (SUCCEEDED(d2dFactory->CreateRoundedRectangleGeometry(
+                                    D2D1::RoundedRect(pill, pillRad, pillRad), &clipGeo))) {
+                                d2dCtx->PushLayer(D2D1::LayerParameters(pill, clipGeo.Get()), nullptr);
+
+                                float ox = doSlideX ? (-dir * e * pillW) : 0.0f;
+                                float oy = doSlideY ? (-dir * e * pillH) : 0.0f;
+                                float oa = doFade ? std::clamp(1.0f - e, 0.0f, 1.0f) : 1.0f;
+                                prevBackdropBrush->SetTransform(D2D1::Matrix3x2F::Translation(
+                                    static_cast<float>(prevBackdropCapX) + ox,
+                                    static_cast<float>(prevBackdropCapY) + oy));
+                                prevBackdropBrush->SetOpacity(alpha * oa);
+                                d2dCtx->FillRectangle(
+                                    D2D1::RectF(pill.left + ox, pill.top + oy, pill.right + ox, pill.bottom + oy),
+                                    prevBackdropBrush.Get());
+                                prevBackdropBrush->SetOpacity(1.0f);
+
+                                if (!glassNewPending && cachedBackdropBrush) {
+                                    float nx = doSlideX ? (dir * (1.0f - e) * pillW) : 0.0f;
+                                    float ny = doSlideY ? (dir * (1.0f - e) * pillH) : 0.0f;
+                                    float na = doFade ? std::clamp(e, 0.0f, 1.0f) : 1.0f;
+                                    cachedBackdropBrush->SetTransform(D2D1::Matrix3x2F::Translation(
+                                        static_cast<float>(backdropCapX) + nx,
+                                        static_cast<float>(backdropCapY) + ny));
+                                    cachedBackdropBrush->SetOpacity(alpha * na);
+                                    d2dCtx->FillRectangle(
+                                        D2D1::RectF(pill.left + nx, pill.top + ny, pill.right + nx, pill.bottom + ny),
+                                        cachedBackdropBrush.Get());
+                                    cachedBackdropBrush->SetOpacity(1.0f);
+                                }
+                                d2dCtx->PopLayer();
+                            }
+                        } else if (xfading) {
+                            float u = static_cast<float>(std::clamp(xfadeAge / BACKDROP_XFADE_DUR, 0.0, 1.0));
+                            float ease = 1.0f - (1.0f - u) * (1.0f - u) * (1.0f - u);
+                            if (prevBackdropBrush) {
+                                prevBackdropBrush->SetTransform(D2D1::Matrix3x2F::Translation(
+                                    static_cast<float>(prevBackdropCapX), static_cast<float>(prevBackdropCapY)));
+                                prevBackdropBrush->SetOpacity(alpha * (1.0f - ease));
+                                d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(pill, pillRad, pillRad), prevBackdropBrush.Get());
+                                prevBackdropBrush->SetOpacity(1.0f);
+                            }
+                            cachedBackdropBrush->SetTransform(D2D1::Matrix3x2F::Translation(
+                                static_cast<float>(backdropCapX), static_cast<float>(backdropCapY)));
+                            cachedBackdropBrush->SetOpacity(alpha * ease);
+                            d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(pill, pillRad, pillRad), cachedBackdropBrush.Get());
+                            cachedBackdropBrush->SetOpacity(1.0f);
+                        } else if (!glassNewPending && cachedBackdropBrush) {
+                            if (prevBackdropBrush) {
+                                prevBackdropBrush.Reset();
+                                prevBackdropBmp.Reset();
+                            }
+                            cachedBackdropBrush->SetTransform(D2D1::Matrix3x2F::Translation(
+                                static_cast<float>(backdropCapX), static_cast<float>(backdropCapY)));
+                            cachedBackdropBrush->SetOpacity(alpha);
+                            d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(pill, pillRad, pillRad), cachedBackdropBrush.Get());
+                            cachedBackdropBrush->SetOpacity(1.0f);
+                        }
+
+                        // Translucent liquid-glass tint & vertical light gradient
+                        cachedGlassBodyBrush->SetStartPoint(D2D1::Point2F(pill.left, pill.top));
+                        cachedGlassBodyBrush->SetEndPoint(D2D1::Point2F(pill.left, pill.bottom));
+                        cachedGlassBodyBrush->SetOpacity(alpha);
+                        d2dCtx->FillRoundedRectangle(D2D1::RoundedRect(pill, pillRad, pillRad), cachedGlassBodyBrush.Get());
+
+                        // Upper specular glass sheen line
+                        if (cachedSheenBrush) {
+                            cachedSheenBrush->SetOpacity(0.50f * alpha);
+                            d2dCtx->DrawLine(
+                                D2D1::Point2F(pill.left + pillRad, pill.top + 1.3f * s),
+                                D2D1::Point2F(pill.right - pillRad, pill.top + 1.3f * s),
+                                cachedSheenBrush.Get(), 1.25f * s);
+                        }
+
+                        // Diagonal pearl-white to champagne-gold liquid-glass border
+                        cachedGlassRimBrush->SetStartPoint(D2D1::Point2F(pill.left, pill.top));
+                        cachedGlassRimBrush->SetEndPoint(D2D1::Point2F(pill.right, pill.bottom));
+                        cachedGlassRimBrush->SetOpacity(alpha);
+                        d2dCtx->DrawRoundedRectangle(D2D1::RoundedRect(pill, pillRad, pillRad), cachedGlassRimBrush.Get(), 1.3f * s);
+
+                        // Subtle text shadow for contrast on bright wallpapers
+                        if (cachedDarkTextBrush) {
+                            D2D1_RECT_F trSh = D2D1::RectF(pill.left + 1.0f, pill.top + 1.0f, pill.right + 1.0f, pill.bottom + 1.0f);
+                            cachedDarkTextBrush->SetOpacity(0.34f * alpha);
+                            d2dCtx->DrawTextW(cbuf, clen, fmt, trSh, cachedDarkTextBrush.Get());
+                        }
+
+                        // Left-to-right pearl-ivory -> champagne-gold text gradient
+                        cachedGlassTextBrush->SetStartPoint(D2D1::Point2F(pill.left + 28.0f * s, pill.top));
+                        cachedGlassTextBrush->SetEndPoint(D2D1::Point2F(pill.right - 28.0f * s, pill.top));
+                        cachedGlassTextBrush->SetOpacity(alpha);
+                        d2dCtx->DrawTextW(cbuf, clen, fmt, pill, cachedGlassTextBrush.Get());
+                        cachedGlassTextBrush->SetOpacity(1.0f);
+                        cachedGlassRimBrush->SetOpacity(1.0f);
+                        cachedGlassBodyBrush->SetOpacity(1.0f);
                     }
                 }
             }
@@ -2612,6 +2860,12 @@ public:
             releaseDeviceResources();
             return false;
         }
+        if (backdropCaptureAfterPresent) {
+            backdropCaptureAfterPresent = false;
+            DwmFlush();
+            captureCountdownBackdrop(lastBackdropX, lastBackdropY, lastBackdropW, lastBackdropH,
+                                     in.activeWs, in.scratchpadVisible, false);
+        }
 
         lastWasEmpty = !hasAnything;
         lastDrawnHadBorder = in.targetBorder.has_value();
@@ -2619,10 +2873,12 @@ public:
         lastDrawnAccent = in.accentKind;
         lastDrawnMoveHighlight = in.isMovingHighlight;
         lastDrawnScratchpad = in.scratchpadVisible;
+        lastDrawnCountdownActive = countdownActive;
+        lastCountdownSec = remainingSec;
         lastDrawnInactiveCount = inactTotal;
         lastCfgVersion = cfgVersion;
 
-        return hudActive || sweepActive || pulseActive || splitActive || santaActive ||
+        return hudActive || sweepActive || pulseActive || splitActive || countdownActive ||
                hasTrail || hasBursts || gliding || ambientAnim;
     }
 
@@ -2704,9 +2960,13 @@ static bool g_geomDirty = true;
 static double g_lastGeomRefresh = -10.0;
 static bool g_activeIsFullscreen = false;
 
+static const GUID kTrayIconGuid = {
+    0x8f4c2a91, 0x6b3e, 0x4d17, { 0x9e, 0x24, 0x5a, 0x71, 0xc8, 0x3b, 0x0f, 0x62 }
+};
 static NOTIFYICONDATAW g_trayNid{};
 static HICON g_trayIcon = nullptr;
 static bool g_trayAdded = false;
+static bool g_trayUsesGuid = false;
 
 static std::unordered_map<HWND, ManagedWin> g_wins;
 static std::vector<HWND> g_wsOrder[NUM_WORKSPACES + 1];
@@ -2809,7 +3069,7 @@ static void updateTrayTooltip() {
     std::wstring tip = L"s\uA4F5prland — WS " + std::to_wstring(activeWs());
     if (g_paused) tip += L" (Paused)";
     wcsncpy_s(g_trayNid.szTip, tip.c_str(), _TRUNCATE);
-    g_trayNid.uFlags = NIF_TIP;
+    g_trayNid.uFlags = NIF_TIP | (g_trayUsesGuid ? NIF_GUID : 0);
     Shell_NotifyIconW(NIM_MODIFY, &g_trayNid);
 }
 
@@ -2820,18 +3080,35 @@ static void addTrayIcon(HWND hwnd) {
     g_trayNid.cbSize = sizeof(g_trayNid);
     g_trayNid.hWnd = hwnd;
     g_trayNid.uID = 1;
-    g_trayNid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
+    g_trayNid.guidItem = kTrayIconGuid;
+    // Clear any stale icon left behind by a previous crash or force-kill.
+    g_trayNid.uFlags = NIF_GUID;
+    Shell_NotifyIconW(NIM_DELETE, &g_trayNid);
+
+    g_trayNid.uFlags = NIF_GUID | NIF_MESSAGE | NIF_ICON | NIF_TIP;
     g_trayNid.uCallbackMessage = WM_APP_TRAY;
     g_trayNid.hIcon = g_trayIcon ? g_trayIcon : LoadIconW(nullptr, IDI_APPLICATION);
     std::wstring tip = L"s\uA4F5prland — WS " + std::to_wstring(activeWs());
     wcsncpy_s(g_trayNid.szTip, tip.c_str(), _TRUNCATE);
+
+    g_trayUsesGuid = true;
+    if (Shell_NotifyIconW(NIM_ADD, &g_trayNid) || Shell_NotifyIconW(NIM_MODIFY, &g_trayNid)) {
+        g_trayAdded = true;
+        return;
+    }
+
+    // Fallback without NIF_GUID if Explorer rejects the GUID binding.
+    g_trayUsesGuid = false;
+    g_trayNid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     g_trayAdded = (Shell_NotifyIconW(NIM_ADD, &g_trayNid) != FALSE);
 }
 
 static void removeTrayIcon() {
     if (g_trayAdded) {
+        g_trayNid.uFlags = g_trayUsesGuid ? NIF_GUID : 0;
         Shell_NotifyIconW(NIM_DELETE, &g_trayNid);
         g_trayAdded = false;
+        g_trayUsesGuid = false;
     }
     if (g_trayIcon) {
         DestroyIcon(g_trayIcon);
@@ -4590,6 +4867,11 @@ static void reloadConfigLive() {
     }
     syncAllOpacities();
     syncAllDwmBorders(true);
+    if (!g_cfg.newyearGala) {
+        for (const auto& m : g_monitors) {
+            if (m && m->overlay) m->overlay->cancelCountdown();
+        }
+    }
     if (g_focusedHwnd && IsWindow(g_focusedHwnd)) {
         if (GpuOverlay* ov = overlayForMon(g_focusedMonIdx)) {
             ov->triggerPulse(getVisualRect(g_focusedHwnd));
@@ -4612,6 +4894,13 @@ static void applyThemeLiveFromTray(const std::string& name) {
     applyThemePreset(g_cfg, name);
     ++g_cfgVersion;
     syncAllDwmBorders(true);
+    if (g_cfg.newyearGala) {
+        if (GpuOverlay* ov = overlayForMon(primaryMonitorIdx())) ov->triggerCountdown();
+    } else {
+        for (const auto& m : g_monitors) {
+            if (m && m->overlay) m->overlay->cancelCountdown();
+        }
+    }
     if (g_focusedHwnd && IsWindow(g_focusedHwnd)) {
         if (GpuOverlay* ov = overlayForMon(g_focusedMonIdx)) {
             ov->triggerPulse(getVisualRect(g_focusedHwnd));
@@ -4644,7 +4933,7 @@ static void showTrayMenu(HWND hwnd) {
     HMENU themeMenu = CreatePopupMenu();
     if (themeMenu) {
         static const wchar_t* kLabels[7] = {
-            L"Peach Neon", L"Catppuccin", L"Tokyo Night", L"Cyberpunk", L"Nord", L"Mono", L"Christmas (XMAS)"
+            L"Peach Neon", L"Catppuccin", L"Tokyo Night", L"Cyberpunk", L"Nord", L"Mono", L"New Year (2027)"
         };
         for (int i = 0; i < 7; ++i) {
             AppendMenuW(themeMenu, MF_STRING, ID_TRAY_THEME_BASE + i, kLabels[i]);
@@ -4727,9 +5016,9 @@ static std::string executeAction(std::string action, std::string args) {
     } else if (action == "killactive") {
         HWND h = g_focusedHwnd ? g_focusedHwnd : GetForegroundWindow();
         if (h && !isOverlayHwnd(h) && h != g_msgHwnd) PostMessageW(h, WM_CLOSE, 0, 0);
-    } else if (action == "santa" || action == "flysanta" || action == "hohoho") {
-        if (GpuOverlay* ov = overlayForMon(g_focusedMonIdx)) {
-            ov->triggerSanta();
+    } else if (action == "countdown" || action == "newyear") {
+        if (GpuOverlay* ov = overlayForMon(primaryMonitorIdx())) {
+            ov->triggerCountdown();
         }
     } else if (action == "reload") {
         reloadConfigLive();
@@ -4972,7 +5261,7 @@ static LRESULT CALLBACK MsgWndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         } else if (cmd == ID_TRAY_EXIT) cleanExit();
         else if (cmd >= ID_TRAY_THEME_BASE && cmd < ID_TRAY_THEME_BASE + 7) {
             static const char* kThemes[7] = {
-                "peach-neon", "catppuccin", "tokyo", "cyberpunk", "nord", "mono", "xmas"
+                "peach-neon", "catppuccin", "tokyo", "cyberpunk", "nord", "mono", "newyear"
             };
             applyThemeLiveFromTray(kThemes[cmd - ID_TRAY_THEME_BASE]);
         }
@@ -5146,6 +5435,7 @@ static void tickOverlayAndWatchdog() {
     }
 
     int activeMonIdx = (active && IsWindow(active)) ? monitorIdxForWindow(active) : g_focusedMonIdx;
+    int primaryIdx = primaryMonitorIdx();
     bool anyNeedsFrames = false;
 
     for (size_t mi = 0; mi < g_monitors.size(); ++mi) {
@@ -5170,6 +5460,8 @@ static void tickOverlayAndWatchdog() {
         in.occupied = occupied;
         in.inactiveRects = &s_inactiveRects;
         in.scratchpadVisible = g_scratchpadVisible && hasVisibleScratch && (static_cast<int>(mi) == activeMonIdx);
+        in.showCountdown = g_cfg.newyearGala && !g_paused && !g_activeIsFullscreen &&
+                           (static_cast<int>(mi) == primaryIdx);
 
         if (!g_paused && static_cast<int>(mi) == activeMonIdx &&
             active && IsWindow(active) && IsWindowVisible(active) && !IsIconic(active) &&
@@ -5226,6 +5518,7 @@ static void tickOverlayAndWatchdog() {
 
 static LONG WINAPI CrashCleanupFilter(EXCEPTION_POINTERS*) {
     if (!g_cleanedUp) {
+        removeTrayIcon();
         unhideAllWindows();
         g_cleanedUp = true;
     }
@@ -5335,6 +5628,9 @@ int main(int argc, char** argv) {
     if (HWND fg = GetForegroundWindow(); fg && g_wins.count(fg)) {
         g_focusedHwnd = fg;
         g_focusedMonIdx = monitorIdxForWindow(fg);
+    }
+    if (g_cfg.newyearGala) {
+        if (GpuOverlay* ov = overlayForMon(primaryMonitorIdx())) ov->triggerCountdown();
     }
 
     g_kbHook = SetWindowsHookExW(WH_KEYBOARD_LL, LowLevelKeyboardProc, hInst, 0);

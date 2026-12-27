@@ -5,20 +5,20 @@
 
 (() => {
   const THEMES = {
-    xmas: {
-      label: "Christmas (XMAS)",
-      c1: "#E84855",
+    newyear: {
+      label: "New Year (2027)",
+      c1: "#FFF2B2",
       c2: "#E5B454",
-      c3: "#2FA86E",
-      float1: "#F4F7FA",
-      float2: "#B8C4D0",
-      scratch1: "#34B878",
-      scratch2: "#DC4C5B",
-      inact: "#33443A",
-      statusOk: "#7BC49B",
+      c3: "#C9932B",
+      float1: "#F8F4EC",
+      float2: "#C8BFA8",
+      scratch1: "#F2C96B",
+      scratch2: "#B8860B",
+      inact: "#4A3F2B",
+      statusOk: "#D6C58F",
       statusWarn: "#F0C46B",
-      statusErr: "#F0737E",
-      presetLine: "theme = xmas",
+      statusErr: "#E68A7E",
+      presetLine: "theme = newyear",
     },
     "peach-neon": {
       label: "Peach Neon",
@@ -368,108 +368,180 @@ build.bat
       });
     });
   });
-  applyTheme("xmas");
+  applyTheme("newyear");
 
-  // Subtle GPU-friendly snowfall active only while the Christmas theme is selected.
-  const snowCanvas = document.getElementById("snowCanvas");
-  const reduceMotionSnow = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (snowCanvas && !reduceMotionSnow) {
-    const ctx = snowCanvas.getContext("2d");
-    let sw = 0;
-    let sh = 0;
-    let snowRaf = 0;
-    const flakes = [];
-    const COUNT = 44;
+  // Subtle champagne-gold ambient embers (active only in New Year theme)
+  const sparkleCanvas = document.getElementById("sparkleCanvas");
+  const reduceMotionFx = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const EMBER_COUNT = 38;
+  const embers = [];
+  let fxCtx = null;
+  let fxW = 0;
+  let fxH = 0;
+  let fxRaf = 0;
+  let lastFxTime = 0;
 
-    function resizeSnow() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      sw = window.innerWidth;
-      sh = window.innerHeight;
-      snowCanvas.width = Math.max(1, Math.floor(sw * dpr));
-      snowCanvas.height = Math.max(1, Math.floor(sh * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    function initFlakes() {
-      flakes.length = 0;
-      for (let i = 0; i < COUNT; i++) {
-        flakes.push({
-          x: Math.random() * sw,
-          y: Math.random() * sh,
-          r: 0.9 + Math.random() * 1.9,
-          vy: 0.28 + Math.random() * 0.55,
-          vx: -0.18 + Math.random() * 0.36,
-          a: 0.16 + Math.random() * 0.34,
-          phase: Math.random() * Math.PI * 2,
-        });
-      }
-    }
-
-    function drawSnow() {
-      const active = document.documentElement.dataset.theme === "xmas" && !document.hidden;
-      if (!active) {
-        ctx.clearRect(0, 0, sw, sh);
-        snowRaf = 0;
-        return;
-      }
-      ctx.clearRect(0, 0, sw, sh);
-      for (let i = 0; i < flakes.length; i++) {
-        const f = flakes[i];
-        f.phase += 0.012;
-        f.y += f.vy;
-        f.x += f.vx + Math.sin(f.phase) * 0.22;
-        if (f.y > sh + 6) { f.y = -6; f.x = Math.random() * sw; }
-        if (f.x < -8) f.x = sw + 8;
-        if (f.x > sw + 8) f.x = -8;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(244, 239, 235, ${f.a.toFixed(2)})`;
-        ctx.fill();
-      }
-      snowRaf = requestAnimationFrame(drawSnow);
-    }
-
-    function syncSnowLoop() {
-      const shouldRun = document.documentElement.dataset.theme === "xmas" && !document.hidden;
-      if (shouldRun && !snowRaf) snowRaf = requestAnimationFrame(drawSnow);
-    }
-
-    resizeSnow();
-    initFlakes();
-    window.addEventListener("resize", resizeSnow, { passive: true });
-    document.addEventListener("visibilitychange", syncSnowLoop);
-    themePills.forEach((pill) => pill.addEventListener("click", syncSnowLoop));
-    syncSnowLoop();
+  function resizeFx() {
+    if (!sparkleCanvas || !fxCtx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fxW = window.innerWidth;
+    fxH = window.innerHeight;
+    sparkleCanvas.width = Math.max(1, Math.floor(fxW * dpr));
+    sparkleCanvas.height = Math.max(1, Math.floor(fxH * dpr));
+    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  // Alt+C flying Santa shortcut (separate from WM Alt+X, plus button in Christmas theme)
-  const santaFlyby = document.getElementById("santaFlyby");
-  const santaTriggerBtn = document.getElementById("santaTriggerBtn");
-  let santaTimer = 0;
-
-  function launchSanta() {
-    if (!santaFlyby) return;
-    santaFlyby.classList.remove("is-flying");
-    void santaFlyby.offsetWidth;
-    santaFlyby.classList.add("is-flying");
-    if (santaTimer) clearTimeout(santaTimer);
-    santaTimer = setTimeout(() => {
-      santaFlyby.classList.remove("is-flying");
-      santaTimer = 0;
-    }, 4500);
-  }
-
-  if (santaTriggerBtn) {
-    santaTriggerBtn.addEventListener("click", launchSanta);
-  }
-
-  document.addEventListener("keydown", (e) => {
-    const isC = e.key.toLowerCase() === "c" || e.code === "KeyC";
-    if (e.altKey && !e.ctrlKey && !e.metaKey && isC) {
-      e.preventDefault();
-      launchSanta();
+  function initEmbers() {
+    embers.length = 0;
+    for (let i = 0; i < EMBER_COUNT; i++) {
+      embers.push({
+        x: Math.random() * fxW,
+        y: Math.random() * fxH,
+        r: 0.9 + Math.random() * 1.7,
+        vy: -(0.22 + Math.random() * 0.42),
+        vx: -0.14 + Math.random() * 0.28,
+        a: 0.16 + Math.random() * 0.34,
+        phase: Math.random() * Math.PI * 2,
+        warm: i % 3 !== 0,
+      });
     }
-  }, true);
+  }
+
+  function syncFxLoop() {
+    if (!sparkleCanvas || !fxCtx) return;
+    const ambientOn =
+      !reduceMotionFx &&
+      document.documentElement.dataset.theme === "newyear" &&
+      !document.hidden;
+    if (ambientOn && !fxRaf) {
+      lastFxTime = performance.now();
+      fxRaf = requestAnimationFrame(drawFx);
+    } else if (!ambientOn && fxRaf) {
+      cancelAnimationFrame(fxRaf);
+      fxRaf = 0;
+      fxCtx.clearRect(0, 0, fxW, fxH);
+    }
+  }
+
+  function drawFx(now) {
+    if (!sparkleCanvas || !fxCtx || document.hidden || document.documentElement.dataset.theme !== "newyear") {
+      if (fxCtx) fxCtx.clearRect(0, 0, fxW, fxH);
+      fxRaf = 0;
+      return;
+    }
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFxTime) / 1000));
+    lastFxTime = now;
+    const step = dt * 60;
+
+    fxCtx.clearRect(0, 0, fxW, fxH);
+    for (let i = 0; i < embers.length; i++) {
+      const e = embers[i];
+      e.phase += 0.024 * step;
+      e.y += e.vy * step;
+      e.x += (e.vx + Math.sin(e.phase) * 0.16) * step;
+      if (e.y < -8) {
+        e.y = fxH + 8;
+        e.x = Math.random() * fxW;
+      }
+      if (e.x < -8) e.x = fxW + 8;
+      if (e.x > fxW + 8) e.x = -8;
+      const alpha = e.a * (0.65 + 0.35 * Math.sin(e.phase * 1.6));
+      fxCtx.beginPath();
+      fxCtx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      fxCtx.fillStyle = e.warm
+        ? `rgba(229, 180, 84, ${alpha.toFixed(3)})`
+        : `rgba(255, 242, 178, ${(alpha * 0.9).toFixed(3)})`;
+      fxCtx.fill();
+    }
+    fxRaf = requestAnimationFrame(drawFx);
+  }
+
+  if (sparkleCanvas && !reduceMotionFx) {
+    fxCtx = sparkleCanvas.getContext("2d");
+    resizeFx();
+    initEmbers();
+    window.addEventListener("resize", resizeFx, { passive: true });
+    document.addEventListener("visibilitychange", syncFxLoop);
+    themePills.forEach((pill) => pill.addEventListener("click", syncFxLoop));
+    syncFxLoop();
+  }
+
+  // 5-second frosted liquid-glass New Year countdown pill (Alt+C, button, load, theme switch)
+  const countdownPill = document.getElementById("countdownPill");
+  const countdownText = document.getElementById("countdownText");
+  const countdownTriggerBtn = document.getElementById("countdownTriggerBtn");
+  const targetMidnight = new Date(2027, 0, 1, 0, 0, 0).getTime();
+  let countdownInterval = 0;
+  let countdownHideTimer = 0;
+
+  function formatCountdownMessage() {
+    const remaining = targetMidnight - Date.now();
+    if (remaining <= 0) return "2027";
+    const totalSec = Math.floor(remaining / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hrs = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    const unit = (n, s, p) => (n === 1 ? s : p);
+    return `${pad(days)} ${unit(days, "Day", "Days")}, ${pad(hrs)} ${unit(hrs, "Hour", "Hours")}, ${pad(mins)} ${unit(mins, "Minute", "Minutes")} and ${pad(secs)} ${unit(secs, "Second", "Seconds")} left till new year.`;
+  }
+
+  function hideCountdown() {
+    if (countdownInterval) {
+      clearInterval(countdownInterval);
+      countdownInterval = 0;
+    }
+    if (countdownHideTimer) {
+      clearTimeout(countdownHideTimer);
+      countdownHideTimer = 0;
+    }
+    if (countdownPill) {
+      countdownPill.classList.remove("is-visible");
+      countdownPill.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  function showCountdown(durationMs = 5000) {
+    if (!countdownPill || !countdownText) return;
+    hideCountdown();
+    countdownText.textContent = formatCountdownMessage();
+    countdownPill.setAttribute("aria-hidden", "false");
+    void countdownPill.offsetWidth;
+    countdownPill.classList.add("is-visible");
+    countdownInterval = setInterval(() => {
+      countdownText.textContent = formatCountdownMessage();
+    }, 1000);
+    countdownHideTimer = setTimeout(hideCountdown, durationMs);
+  }
+
+  if (countdownTriggerBtn) {
+    countdownTriggerBtn.addEventListener("click", () => showCountdown(5000));
+  }
+
+  themePills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      if (pill.dataset.themePick === "newyear") showCountdown(5000);
+      else hideCountdown();
+    });
+  });
+
+  // Alt+C countdown shortcut (separate from WM Alt+X global bind)
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      const isC = e.key.toLowerCase() === "c" || e.code === "KeyC";
+      if (e.altKey && !e.ctrlKey && !e.metaKey && isC) {
+        e.preventDefault();
+        showCountdown(5000);
+      }
+    },
+    true
+  );
+
+  if (document.documentElement.dataset.theme === "newyear") {
+    showCountdown(5000);
+  }
 
   // ------------------------------------------------------------------------
   // 3. Interactive 5-Workspace Mock Desktop (Compositor Slide + Ring Glide)
